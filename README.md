@@ -68,7 +68,7 @@ https://github.com/omacom/shim-review (tag: `[TBD: omacom-shim-YYYYMMDD]`)
 None. Both x86_64 and aarch64 binaries are built from the unmodified upstream `shim-16.1.tar.bz2` release tarball with our vendor CA (`omarchy-root.der`), vendor SBAT CSV (`data/sbat.omarchy.csv`), and standard upstream `Makefile` variables:
 
 - `VENDOR_CERT_FILE=/build/omarchy-root.der`
-- `DEFAULT_LOADER=\\systemd-bootx64.efi` (x86_64, embedded UTF-16 string `\\systemd-bootx64.efi`) and `DEFAULT_LOADER=\\systemd-bootaa64.efi` (aarch64, embedded UTF-16 string `\\systemd-bootaa64.efi`)
+- `DEFAULT_LOADER='\\\\systemd-bootx64.efi'` (x86_64, embedded UTF-16 string `\\systemd-bootx64.efi`) and `DEFAULT_LOADER='\\\\systemd-bootaa64.efi'` (aarch64, embedded UTF-16 string `\\systemd-bootaa64.efi`)
 - `POST_PROCESS_PE_FLAGS="-n -x"`
 - `ENABLE_CODESIGN_EKU=1`
 - `SBAT_AUTOMATIC_DATE=2025051000`
