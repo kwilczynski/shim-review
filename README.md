@@ -121,7 +121,7 @@ This is our first shim submission; we have no previously signed shim, and we do 
 ### Is upstream commit [75b0cea7bf307f362057cc778efe89af4c615354 "ACPI: configfs: Disallow loading ACPI tables when locked down"](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=75b0cea7bf307f362057cc778efe89af4c615354) applied?
 ### Is upstream commit [eadb2f47a3ced5c64b23b90fd2a3463f63726066 "lockdown: also lock down previous kgdb use"](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=eadb2f47a3ced5c64b23b90fd2a3463f63726066) applied?
 *******************************************************************************
-Yes. Both our x86_64 (`linux-omarchy` 1:7.3.10-2) and aarch64 (`linux-omarchy` 7.3.8-25, built from the `linux-omarchy-aarch64` recipe) kernels are built from upstream Linux 7.3.x, which includes all three commits in mainline.
+Yes. Both our x86_64 (`linux-omarchy` 1:7.3.10-4) and aarch64 (`linux-omarchy` 7.3.8-26, built from the `linux-omarchy-aarch64` recipe) kernels are built from upstream Linux 7.3.x, which includes all three commits in mainline.
 
 *******************************************************************************
 ### How does your signed kernel enforce lockdown when your system runs with Secure Boot enabled?
@@ -131,6 +131,7 @@ Both x86_64 and aarch64 `linux-omarchy` kernels enable:
 - `CONFIG_SECURITY_LOCKDOWN_LSM=y`
 - `CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y`
 - `CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y`
+- `CONFIG_IMA_ARCH_POLICY=y`
 - `CONFIG_MODULE_SIG=y`, `CONFIG_MODULE_SIG_ALL=y`, `CONFIG_MODULE_SIG_SHA512=y`
 - `# CONFIG_MODULE_FORCE_LOAD is not set`
 - `CONFIG_KEXEC_SIG=y`, `CONFIG_KEXEC_BZIMAGE_VERIFY_SIG=y` (x86_64), `CONFIG_KEXEC_IMAGE_VERIFY_SIG=y` (aarch64)
@@ -153,7 +154,7 @@ The patchsets consist of the Arch Linux base patchset, CPU/I/O scheduler patches
 *******************************************************************************
 Yes, for all in-tree modules. Every in-tree module on both architectures is built and signed during the kernel build with an ephemeral per-build ECDSA key (`CONFIG_MODULE_SIG_KEY="certs/signing_key.pem"`, `CONFIG_MODULE_SIG_ALL=y`, `CONFIG_MODULE_SIG_SHA512=y`) that is discarded immediately after the build completes.
 
-Out-of-tree module packages (`nvidia-open` 620.85.02, proprietary `nvidia-580xx` 580.196.11, `ipu7`, `v4l2loopback`, `openrazer`, `xpadneo` on x86_64; `nvidia-open` 620.85.02, `v4l2loopback`, `xpadneo` on aarch64) are built in separate lockstep recipes (`linux-omarchy-modules` and `linux-omarchy-aarch64-modules`) pinned to an exact kernel `pkgver-pkgrel` dependency and signed by an independent Google Cloud HSM module-signing key (`certs/omarchy-modules.pem`, separate from the embedded Secure Boot Root CA; details at https://github.com/omacom/omarchy-pkgs/blob/master/release/modules-ca/README.md) embedded via `CONFIG_SYSTEM_TRUSTED_KEYS`. Both architectures disable `CONFIG_MODULE_FORCE_LOAD` (`# CONFIG_MODULE_FORCE_LOAD is not set`) and `CONFIG_MODVERSIONS` (`# CONFIG_MODVERSIONS is not set`), requiring an exact `vermagic` match including `UTS_RELEASE` (e.g. `7.3.10-2-omarchy`, `7.3.8-25-omarchy`) rather than symbol-CRC matching.
+Out-of-tree module packages (`nvidia-open` 620.85.02, proprietary `nvidia-580xx` 580.196.11, `ipu7`, `v4l2loopback`, `openrazer`, `xpadneo` on x86_64; `nvidia-open` 620.85.02, `v4l2loopback`, `xpadneo` on aarch64) are built in separate lockstep recipes (`linux-omarchy-modules` and `linux-omarchy-aarch64-modules`) pinned to an exact kernel `pkgver-pkgrel` dependency and signed by an independent Google Cloud HSM module-signing key (`certs/omarchy-modules.pem`, separate from the embedded Secure Boot Root CA; details at https://github.com/omacom/omarchy-pkgs/blob/master/release/modules-ca/README.md) embedded via `CONFIG_SYSTEM_TRUSTED_KEYS`. Both architectures disable `CONFIG_MODULE_FORCE_LOAD` (`# CONFIG_MODULE_FORCE_LOAD is not set`) and `CONFIG_MODVERSIONS` (`# CONFIG_MODVERSIONS is not set`), requiring an exact `vermagic` match including `UTS_RELEASE` (e.g. `7.3.10-4-omarchy`, `7.3.8-26-omarchy`) rather than symbol-CRC matching.
 
 *******************************************************************************
 ### If you use vendor_db functionality of providing multiple certificates and/or hashes please briefly describe your certificate setup.
@@ -265,14 +266,14 @@ fwupd-efi,2,Firmware update daemon,fwupd-efi,1.9,https://github.com/fwupd/fwupd-
 fwupd-efi.omarchy,1,Omarchy,fwupd-efi-omarchy-signed,1.9-1,https://omarchy.org
 ```
 
-`vmlinuz.efi.signed` on aarch64 (`linux-omarchy-efi-signed` 7.3-29, built from https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/linux-omarchy-efi-signed and https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/systemd-stub-omarchy; `systemd-stub`-wrapped kernel with embedded Qualcomm DTBs and SMBIOS HWIDs, no embedded `.cmdline` or `.initrd`):
+`vmlinuz.efi.signed` on aarch64 (`linux-omarchy-efi-signed` 7.3-30, built from https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/linux-omarchy-efi-signed and https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/systemd-stub-omarchy; `systemd-stub`-wrapped kernel with embedded Qualcomm DTBs and SMBIOS HWIDs, no embedded `.cmdline` or `.initrd`):
 
 ```
 sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
 systemd-stub,1,The systemd Developers,systemd,262,https://systemd.io/
 systemd-stub.omarchy,1,Omarchy,systemd-stub-omarchy,262.2-2,https://omarchy.org
 uki,1,UKI,uki,1,https://uapi-group.org/specifications/specs/unified_kernel_image/
-uki.omarchy,1,Omarchy,linux-omarchy-efi-signed,7.3-29,https://omarchy.org
+uki.omarchy,1,Omarchy,linux-omarchy-efi-signed,7.3-30,https://omarchy.org
 ```
 
 *******************************************************************************
@@ -314,7 +315,7 @@ No. Shim chains only to systemd-boot 262.2, which verifies every launched PE ima
 *******************************************************************************
 ### What kernel are you using? Which patches and configuration does it include to enforce Secure Boot?
 *******************************************************************************
-Upstream Linux 7.3.x (`linux-omarchy` 1:7.3.10-2 on x86_64, `linux-omarchy` 7.3.8-25 on aarch64), built from https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/linux-omarchy and https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/linux-omarchy-aarch64, with `CONFIG_EFI_STUB=y` and the Secure Boot lockdown, module signing, kexec signing, and early lockdown patches listed above (`0296`, `0298`, and on aarch64 `1120`, `1121`).
+Upstream Linux 7.3.x (`linux-omarchy` 1:7.3.10-4 on x86_64, `linux-omarchy` 7.3.8-26 on aarch64), built from https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/linux-omarchy and https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/linux-omarchy-aarch64, with `CONFIG_EFI_STUB=y` and the Secure Boot lockdown, module signing, kexec signing, and early lockdown patches listed above (`0296`, `0298`, and on aarch64 `1120`, `1121`).
 
 *******************************************************************************
 ### What contributions have you made to help us review the applications of other applicants?
