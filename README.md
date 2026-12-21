@@ -41,7 +41,7 @@ Omarchy builds, packages, and signs its own kernels (`linux-omarchy`), `systemd-
 - Position: Head of Omarchy Kernel, Omacom Foundation; Linux kernel PCI co-maintainer
 - Email address: kw@omarchy.org
 - PGP key fingerprint: `12D27D5D8C8E9BF1AABC7C7C7C64768D3DE334E7`
-- File/keyserver location: https://keyserver.ubuntu.com/pks/lookup?search=0x12D27D5D8C8E9BF1AABC7C7C7C64768D3DE334E7&fingerprint=on&op=index
+- File/keyserver location: `kwilczynski.asc` in this repository and https://keyserver.ubuntu.com/pks/lookup?search=0x12D27D5D8C8E9BF1AABC7C7C7C64768D3DE334E7&fingerprint=on&op=index
 
 *******************************************************************************
 ### Who is the secondary contact for security updates, etc.?
@@ -49,18 +49,18 @@ Omarchy builds, packages, and signs its own kernels (`linux-omarchy`), `systemd-
 - Name: Emir Beganovic
 - Position: Head of Infrastructure, Omacom Foundation
 - Email address: emir@omarchy.org
-- PGP key fingerprint: `082407ED623117EE4CCA6C89F547548EF8CEF133` (cross-signed by Krzysztof Wilczyński's kernel.org key)
-- File/keyserver location: https://keyserver.ubuntu.com/pks/lookup?search=0x082407ED623117EE4CCA6C89F547548EF8CEF133&fingerprint=on&op=index
+- PGP key fingerprint: `082407ED623117EE4CCA6C89F547548EF8CEF133` (cross-signed by `12D27D5D8C8E9BF1AABC7C7C7C64768D3DE334E7`)
+- File/keyserver location: `ebeganovic.asc` in this repository and https://keyserver.ubuntu.com/pks/lookup?search=0x082407ED623117EE4CCA6C89F547548EF8CEF133&fingerprint=on&op=index
 
 *******************************************************************************
 ### Were these binaries created from the 16.1 shim release tar?
 *******************************************************************************
-Yes. Built from `shim-16.1.tar.bz2` (https://github.com/rhboot/shim/releases/tag/16.1), verified in `Dockerfile` against SHA-256, SHA-512, and its detached PGP signature with `pjones.asc` (fingerprint `B00B48BC731AA8840FED9FB0EED266B70F4FEF10`).
+Yes. Built from `shim-16.1.tar.bz2` (https://github.com/rhboot/shim/releases/tag/16.1), verified in `Dockerfile` against SHA-256, SHA-512, and its detached PGP signature with `pjones.asc` (pinning both signing subkey `02093E0D19DDE0F7DFFBB53C1FD3F540256A1372` and master key `B00B48BC731AA8840FED9FB0EED266B70F4FEF10`).
 
 *******************************************************************************
 ### URL for a repo that contains the exact code which was built to result in your binary:
 *******************************************************************************
-https://github.com/omacom/shim-review (tag: `[TBD: omacom-shim-YYYYMMDD]`)
+https://github.com/omacom/shim-review (tag: `[TBD: omacom-shim-x64-aa64-YYYYMMDD]`)
 
 *******************************************************************************
 ### What patches are being applied and why:
@@ -70,9 +70,11 @@ None. Both x86_64 and aarch64 binaries are built from the unmodified upstream `s
 - `VENDOR_CERT_FILE=/build/omarchy-root.der`
 - `DEFAULT_LOADER='\\\\systemd-bootx64.efi'` (x86_64, embedded UTF-16 string `\\systemd-bootx64.efi`) and `DEFAULT_LOADER='\\\\systemd-bootaa64.efi'` (aarch64, embedded UTF-16 string `\\systemd-bootaa64.efi`)
 - `POST_PROCESS_PE_FLAGS="-n -x"`
-- `ENABLE_CODESIGN_EKU=1`
 - `SBAT_AUTOMATIC_DATE=2025051000`
+- `OSLABEL=Omarchy` (builds `BOOTX64.CSV` and `BOOTAA64.CSV`)
 - `SOURCE_DATE_EPOCH=1795522430`
+
+`ENABLE_CODESIGN_EKU` is left unset (upstream default).
 
 *******************************************************************************
 ### Do you have the NX bit set in your shim? If so, is your entire boot stack NX-compatible and what testing have you done to ensure such compatibility?
@@ -87,12 +89,14 @@ Yes. All six shim binaries are built with `POST_PROCESS_PE_FLAGS="-n -x"`, which
 - `linux-omarchy` `vmlinuz` (x86_64): `0x0100`
 - `linux-omarchy-efi-signed` `vmlinuz.efi.signed` (aarch64, systemd-stub 262.2): `0x0160`
 
-End-to-end testing was performed under QEMU OVMF (`OVMF_CODE_4M.secboot.fd`) and AAVMF (`AAVMF_CODE.secboot.fd`) with UEFI Secure Boot enabled. A test PK/KEK/`db` key (without Omarchy's CA in UEFI `db`) signed `shimx64.efi` and `shimaa64.efi` while keeping the real `omarchy-root.der` embedded:
+End-to-end testing was performed under QEMU OVMF (`OVMF_CODE_4M.secboot.strictnx.fd`) and AAVMF (`AAVMF_CODE.secboot.strictnx.fd`, Debian `edk2 2025.02-8+deb13u1`, with `EFI_MEMORY_ATTRIBUTE_PROTOCOL` `HASMAP|NX` active and strict W^X `rw-`/`r-x`/`r--` section page attributes verified) with UEFI Secure Boot enabled. A throwaway test PK/KEK/`db` key (without Omarchy's CA in UEFI `db`) signed temporary test copies of `shimx64.efi` (`a6a96e78...`) and `shimaa64.efi` (`ed62dcd4...`) while keeping the real `omarchy-root.der` embedded and testing against live HSM-signed packages from `pkgs.omarchy.org/edge`:
 
-- Full boot chain (shim -> systemd-boot -> signed kernel) reached userspace on both x86_64 and aarch64 with `SecureBoot=1`, `lockdown=[integrity]`, and untainted kernel state.
-- Negative tests confirmed rejection of unsigned systemd-boot, kernels signed by an untrusted key, and 1-byte tampered kernels.
-- Wiped-NVRAM recovery via `fbx64.efi` / `fbaa64.efi` and `BOOT{X64,AA64}.CSV` recreated the boot entry and booted to userspace.
-- `mmx64.efi` launched and displayed the MokManager UI under Secure Boot firmware.
+- Full boot chain (shim -> systemd-boot 262.2-1 -> signed `linux-omarchy` 7.3.8-1 on x86_64 and `linux-omarchy-efi-signed` 7.3-27 / 7.3.8-23 on aarch64) reached userspace on both x86_64 and aarch64 with `SecureBoot=1`, `lockdown=[integrity]`, `tainted=0`, and `SbatLevelRT=sbat,1,2025051000`.
+- Negative tests on both architectures confirmed `Security Policy Violation` rejection of unsigned systemd-boot, kernels signed by an untrusted key, and 1-byte tampered Omarchy-signed kernels.
+- Wiped-NVRAM recovery via `fbx64.efi` / `fbaa64.efi` and `BOOT{X64,AA64}.CSV` recreated `Boot0002 "Omarchy"` (`\EFI\omarchy\shim{x64,aa64}.efi`) and booted cleanly to `SecureBoot=1`, `lockdown=[integrity]`, `tainted=0` on both architectures.
+- `mmx64.efi`, `mmaa64.efi`, and live HSM-signed `fwupdx64.efi.signed` / `fwupdaa64.efi.signed` (`fwupd-efi` 1.9-1) verified against embedded `omarchy-root.der` / test `db` and launched cleanly under strict NX enforcement with zero page-fault/synchronous exceptions.
+
+`[TBD: complete bare-metal hardware NX smoke tests on x86_64 (Dell XPS 14) and aarch64 Snapdragon hardware before tagging.]`
 
 *******************************************************************************
 ### What exact implementation of Secure Boot in GRUB2 do you have? (Either Upstream GRUB2 shim_lock verifier or Downstream RHEL/Fedora/Debian/Canonical-like implementation)
@@ -138,6 +142,8 @@ Both x86_64 and aarch64 `linux-omarchy` kernels enable:
 
 Both kernels carry Fedora's early Secure Boot lockdown patch (`0296-efi-secure-boot-lockdown.patch`) and Omarchy's early ACPI lockdown check patch (`0298-lockdown-early-acpi-checks.patch`, written by Krzysztof Wilczyński, adding `security_locked_down_early()` for `acpi_os_get_root_pointer()` and `acpi_table_upgrade()`) so `LOCKDOWN_INTEGRITY_MAX` is enforced early in `setup_arch()` before `acpi_table_upgrade()` whenever UEFI Secure Boot is enabled. On aarch64, the kernel also carries Fedora kernel-ark patch `1120-efi-pass-secure-boot-mode-to-kernel-proper.patch` (kernel-ark `c0e32bd42dd6`) and adapted Fedora kernel-ark patch `1121-arm64-add-early-lockdown-for-secure-boot.patch` (based on `3af17d25e1a9` with minor type and NULL-guard fixes documented in the patch header) so the EFI stub passes Secure Boot state via the FDT `/chosen` node and enforces early integrity lockdown on both DT and ACPI ARM64 systems.
 
+Bare-metal verification on a Dell XPS 14 with Secure Boot enabled confirmed `/sys/kernel/security/lockdown` remains `[integrity]` even when `lockdown=none` is passed on the kernel command line, and refused unsigned/unknown-signer modules, `/dev/mem`, MSR writes, `iopl(3)`, debugfs writes, hibernation, `efivar_ssdt=`, configfs ACPI table loads, and initrd ACPI table overrides.
+
 *******************************************************************************
 ### Do you build your signed kernel with additional local patches? What do they do?
 *******************************************************************************
@@ -154,7 +160,9 @@ The patchsets consist of the Arch Linux base patchset, CPU/I/O scheduler patches
 *******************************************************************************
 Yes, for all in-tree modules. Every in-tree module on both architectures is built and signed during the kernel build with an ephemeral per-build ECDSA key (`CONFIG_MODULE_SIG_KEY="certs/signing_key.pem"`, `CONFIG_MODULE_SIG_ALL=y`, `CONFIG_MODULE_SIG_SHA512=y`) that is discarded immediately after the build completes.
 
-Out-of-tree module packages (`nvidia-open` 620.85.02, proprietary `nvidia-580xx` 580.196.11, `ipu7`, `v4l2loopback`, `openrazer`, `xpadneo` on x86_64; `nvidia-open` 620.85.02, `v4l2loopback`, `xpadneo` on aarch64) are built in separate lockstep recipes (`linux-omarchy-modules` and `linux-omarchy-aarch64-modules`) pinned to an exact kernel `pkgver-pkgrel` dependency and signed by an independent Google Cloud HSM module-signing key (`certs/omarchy-modules.pem`, separate from the embedded Secure Boot Root CA; details at https://github.com/omacom/omarchy-pkgs/blob/master/release/modules-ca/README.md) embedded via `CONFIG_SYSTEM_TRUSTED_KEYS`. Both architectures disable `CONFIG_MODULE_FORCE_LOAD` (`# CONFIG_MODULE_FORCE_LOAD is not set`) and `CONFIG_MODVERSIONS` (`# CONFIG_MODVERSIONS is not set`), requiring an exact `vermagic` match including `UTS_RELEASE` (e.g. `7.3.10-4-omarchy`, `7.3.8-26-omarchy`) rather than symbol-CRC matching.
+Out-of-tree module packages (`nvidia-open` 620.85.02, proprietary `nvidia-580xx` 580.196.11, `ipu7`, `v4l2loopback`, `openrazer`, `xpadneo` on x86_64; `nvidia-open` 620.85.02, `v4l2loopback`, `xpadneo` on aarch64) are built in separate lockstep recipes (`linux-omarchy-modules` and `linux-omarchy-aarch64-modules`), each pinned to an exact kernel `pkgver-pkgrel` dependency and signed by an independent Google Cloud HSM module-signing key (`certs/omarchy-modules.pem`, separate from the embedded Secure Boot Root CA; details at https://github.com/omacom/omarchy-pkgs/blob/master/release/modules-ca/README.md) embedded via `CONFIG_SYSTEM_TRUSTED_KEYS`. Both architectures disable `CONFIG_MODULE_FORCE_LOAD` (`# CONFIG_MODULE_FORCE_LOAD is not set`) and `CONFIG_MODVERSIONS` (`# CONFIG_MODVERSIONS is not set`), requiring an exact `vermagic` match including `UTS_RELEASE` (e.g. `7.3.10-4-omarchy`, `7.3.8-26-omarchy`) rather than symbol-CRC matching. Revocation of `omarchy-modules.pem`, if ever required, is handled via `CONFIG_SYSTEM_REVOCATION_KEYS` (`CONFIG_SYSTEM_REVOCATION_LIST=y`).
+
+Only built-in kernel keys verify module signatures: `CONFIG_INTEGRITY_MACHINE_KEYRING` is not set, no `.platform` keyring module-signature fallback patch is carried, and `CONFIG_SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN=y` prevents runtime additions to `.secondary_trusted_keys` unless signed by a built-in key. Thus neither MOK keys nor UEFI `db` keys can authorize kernel modules.
 
 *******************************************************************************
 ### If you use vendor_db functionality of providing multiple certificates and/or hashes please briefly describe your certificate setup.
@@ -182,12 +190,12 @@ or:
 podman build --no-cache -t omarchy-shim .
 ```
 
-`Dockerfile` pins the `linux/amd64` digest of `docker.io/library/debian:trixie`, installs frozen toolchain packages from `http://snapshot.debian.org/archive/debian/20261124T000000Z`, compiles all six x86_64 and aarch64 binaries serially (`make -j1`) with `SOURCE_DATE_EPOCH=1795522430`, and checks both submitted and freshly built binaries against `SHA256SUMS`.
+`Dockerfile` pins the `linux/amd64` digest of `docker.io/library/debian:trixie`, installs frozen toolchain packages from `http://snapshot.debian.org/archive/debian/20261124T000000Z` (APT GPG signature enforcement enabled, all 197 installed package versions locked in `toolchain.lock`), pins the SHA-256 of every local build input (`pjones.asc`, `omarchy-root.der`, `data/sbat.omarchy.csv`, `sbatlevel.expected.txt`, `scripts/verify-and-sbom.py`), downloads and verifies `shim-16.1.tar.bz2` (SHA-256, SHA-512, and `gpgv` signature pinning both subkey and master fingerprint), compiles all six x86_64 and aarch64 EFI binaries plus `BOOTX64.CSV` and `BOOTAA64.CSV` serially (`make -j1`) with `SOURCE_DATE_EPOCH=1795522430`, runs fail-closed PE/NX/SBAT/`.sbatlevel`/`.vendor_cert`/`DEFAULT_LOADER` verification (`scripts/verify-and-sbom.py`) and generates a deterministic SPDX 2.3 SBOM (`sbom.spdx.json`), prints explicit SHA-256 digests of both submitted and newly-built artifacts, and verifies `SHA256SUMS` plus byte-for-byte identity (`diff -u` / `cmp`) across all binaries, CSVs, `toolchain.lock`, and `sbom.spdx.json`.
 
 *******************************************************************************
 ### Which files in this repo are the logs for your build?
 *******************************************************************************
-`build.log` contains the full `docker build --no-cache --progress=plain` output, ending with `sha256sum -c SHA256SUMS`.
+`build.log` contains the full `docker build --no-cache --progress=plain` output, covering frozen package installation, toolchain versions (`gcc 14.2.0`, `binutils 2.44`), input and tarball hash/PGP verification, compilation of all six EFI binaries plus `BOOT{X64,AA64}.CSV`, `post-process-pe`, fail-closed PE/SBAT/cert checks, deterministic SPDX 2.3 SBOM generation, explicit SHA-256 listings, and byte-for-byte reproducibility verification.
 
 *******************************************************************************
 ### What changes were made in the distro's secure boot chain since your SHIM was last signed?
@@ -200,11 +208,18 @@ Skipped. This is our first shim submission.
 Only `shimx64.efi` and `shimaa64.efi` will be submitted to Microsoft Hardware Dev Center (Microsoft UEFI CA 2023):
 
 ```
-9d3769023edf4b1e96d75330090100fe09833fa641a881a5be14baa8bd5f9b58  shimx64.efi
-83a3e3f4d146b7708f92abc5d40f8c8749f9b024306122f104bb18b9f36805cb  shimaa64.efi
+a6a96e786a81ef1aaa25462adf8b81bbae62bd69061ebb354cd68a7ac115af5d  shimx64.efi
+ed62dcd4a3519599b645f2db818b906e68193a6b073382d90206fe367428dfb3  shimaa64.efi
 ```
 
-Hashes for the four unsigned companion binaries (`mmx64.efi`, `fbx64.efi`, `mmaa64.efi`, `fbaa64.efi`) are in `SHA256SUMS`; deployed copies are signed with Omarchy's Boot signing key before distribution.
+PE Authenticode SHA-256 (matching `sbsign` 8-byte alignment):
+
+```
+a7d4bcb81421b2356cbea243fdc4664c96187adc9262fd05e7c9bbb1d903cd96  shimx64.efi
+95ba7986c502eb998186066e37955256881e6d1111eba27aa80535998d3d3658  shimaa64.efi
+```
+
+Hashes for the four unsigned companion binaries (`mmx64.efi`, `fbx64.efi`, `mmaa64.efi`, `fbaa64.efi`), fallback CSVs (`BOOTX64.CSV`, `BOOTAA64.CSV`), `toolchain.lock`, and `sbom.spdx.json` are in `SHA256SUMS`; deployed copies of `mm*.efi` and `fb*.efi` are signed with Omarchy's Boot signing key before distribution.
 
 *******************************************************************************
 ### How do you manage and protect the keys used in your shim?
@@ -305,7 +320,7 @@ Omarchy's default `loader.conf` sets `auto-entries yes`, so systemd-boot auto-di
 *******************************************************************************
 ### How do the launched components prevent execution of unauthenticated code?
 *******************************************************************************
-UEFI firmware verifies shim against Microsoft UEFI CA 2023, and shim verifies systemd-boot and fwupd-efi against our embedded CA (with Code Signing EKU and SBAT checks, alongside UEFI `db` and MOK). systemd-boot loads the signed Linux kernel through shim's hooked `LoadImage()`, and the kernel enforces early integrity lockdown, module signature verification, and kexec signature verification regardless of kernel command line.
+UEFI firmware verifies shim against Microsoft UEFI CA 2023, and shim verifies systemd-boot and fwupd-efi against our embedded CA (with SBAT checks, alongside UEFI `db` and MOK). systemd-boot loads the signed Linux kernel through shim's hooked `LoadImage()`, and the kernel enforces early integrity lockdown, module signature verification, and kexec signature verification regardless of kernel command line.
 
 *******************************************************************************
 ### Does your shim load any loaders that support loading unsigned kernels (e.g. certain GRUB2 configurations)?
@@ -326,10 +341,12 @@ None yet.
 ### Add any additional information you think we may need to validate this shim signing application.
 *******************************************************************************
 - Both x86_64 and aarch64 are submitted together in this single review as recommended in `docs/submitting.md`.
-- `ENABLE_CODESIGN_EKU=1` is enabled; our Boot signing leaf certificate chains to `omarchy-root.der` and carries the Code Signing EKU (`1.3.6.1.5.5.7.3.3`).
+- `ENABLE_CODESIGN_EKU` is left unset (upstream default); our Boot signing leaf certificate chains to `omarchy-root.der` and carries the Code Signing EKU (`1.3.6.1.5.5.7.3.3`).
+- `SBAT_AUTOMATIC_DATE=2025051000` sets the automatic SBAT revocation baseline for shim 16.1 (verified against `sbatlevel.expected.txt`).
+- `toolchain.lock` locks all 197 Debian Trixie snapshot packages used in the container build, and `sbom.spdx.json` provides a deterministic SPDX 2.3 bill of materials verified byte-for-byte during `docker build`.
 - Signed second-stage and kernel packages can be fetched from our pacman repositories via https://pkgs.omarchy.org/edge/x86_64/omarchy.db and https://pkgs.omarchy.org/edge/aarch64/omarchy.db (directory listing is disabled; each `omarchy.db` lists the `.pkg.tar.zst` filenames served under the same path prefix).
 
 *******************************************************************************
 ### AI-assisted submission declaration
 *******************************************************************************
-[TBD: confirm before making this repository public per docs/ai-assisted-submissions.md: state whether generative-AI tools assisted with any material, and confirm that Emir Beganovic has reviewed and understands the entire submission, is responsible for its correctness, security, reproducibility, provenance, and license compliance, and will answer review questions directly.]
+[TBD: confirm before making this repository public per docs/ai-assisted-submissions.md: state whether generative-AI tools assisted with any material, and confirm that the responsible human submitter(s) (Krzysztof Wilczyński / Emir Beganovic) have reviewed and understand the entire submission, are responsible for its correctness, security, reproducibility, provenance, and license compliance, and will answer review questions directly.]
