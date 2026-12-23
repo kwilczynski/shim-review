@@ -73,7 +73,7 @@ and master key `B00B48BC731AA8840FED9FB0EED266B70F4FEF10`).
 *******************************************************************************
 ### URL for a repo that contains the exact code which was built to result in your binary:
 *******************************************************************************
-https://github.com/omacom/shim-review (tag: `[TBD: omacom-shim-x64-aa64-YYYYMMDD]`)
+https://github.com/omacom/shim-review/tree/omacom-shim-x64-aa64-20261224 (tag: `omacom-shim-x64-aa64-20261224`)
 
 *******************************************************************************
 ### What patches are being applied and why:
