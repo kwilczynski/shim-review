@@ -62,7 +62,12 @@ RUN set -eu \
 
 WORKDIR /build
 
-COPY pjones.asc omarchy-root.der data/sbat.omarchy.csv sbatlevel.expected.txt scripts/verify-and-sbom.py ./
+COPY pjones.asc \
+     omarchy-root.der \
+     data/sbat.omarchy.csv \
+     sbatlevel.expected.txt \
+     scripts/verify-and-sbom.py \
+     ./
 
 ARG SHIM_VERSION=16.1
 ARG SHIM_SHA256=46319cd228d8f2c06c744241c0f342412329a7c630436fce7f82cf6936b1d603
