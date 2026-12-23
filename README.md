@@ -330,7 +330,7 @@ No. Shim chains only to systemd-boot 262.2, which verifies every launched PE ima
 *******************************************************************************
 ### What kernel are you using? Which patches and configuration does it include to enforce Secure Boot?
 *******************************************************************************
-Upstream Linux 7.3.x (`linux-omarchy` 1:7.3.10-4 on x86_64, `linux-omarchy` 7.3.8-26 on aarch64), built from https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/linux-omarchy and https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/linux-omarchy-aarch64, with `CONFIG_EFI_STUB=y` and the Secure Boot lockdown, module signing, kexec signing, and early lockdown patches listed above (`0296`, `0298`, and on aarch64 `1120`, `1121`).
+Upstream Linux 7.3.x (`linux-omarchy` 1:7.3.10-4 on x86_64, `linux-omarchy` 7.3.8-26 on aarch64), built from https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/linux-omarchy and https://github.com/omacom/omarchy-pkgs/tree/master/pkgbuilds/linux-omarchy-aarch64, with `CONFIG_EFI_STUB=y` and the Secure Boot lockdown, module signing, kexec signing, and early lockdown patches listed above (`0296-efi-secure-boot-lockdown.patch`, `0298-lockdown-early-acpi-checks.patch`, and on aarch64 `1120-efi-pass-secure-boot-mode-to-kernel-proper.patch` and `1121-arm64-add-early-lockdown-for-secure-boot.patch`).
 
 *******************************************************************************
 ### What contributions have you made to help us review the applications of other applicants?
