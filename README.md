@@ -30,7 +30,7 @@ Omarchy (https://omarchy.org), a desktop Linux distribution based on Arch Linux 
 *******************************************************************************
 ### What's the justification that this really does need to be signed for the whole world to be able to boot it?
 *******************************************************************************
-Omarchy is installed on retail x86_64 and aarch64 systems from multiple hardware vendors that ship with UEFI Secure Boot enabled
+Users install Omarchy on retail x86_64 and aarch64 systems from multiple hardware vendors that ship with UEFI Secure Boot enabled
 and trust the Microsoft UEFI CA 2023. A Microsoft-signed shim lets users boot both the live ISO and the installed system with
 Secure Boot enabled, without disabling Secure Boot (which can trigger BitLocker recovery on Windows dual-boot systems) or
 enrolling custom keys on each machine.
@@ -106,10 +106,10 @@ contain no writable-executable (`W+X`) sections.
 - `linux-omarchy` `vmlinuz` (x86_64): `0x0100`
 - `linux-omarchy-efi-signed` `vmlinuz.efi.signed` (aarch64, systemd-stub 262.2): `0x0160`
 
-End-to-end testing ran under QEMU OVMF (`OVMF_CODE_4M.secboot.strictnx.fd`) and AAVMF (`AAVMF_CODE.secboot.strictnx.fd`, Debian
-`edk2 2025.02-8+deb13u1`, with `EFI_MEMORY_ATTRIBUTE_PROTOCOL` `HASMAP|NX` active and strict `rw-`/`r-x`/`r--` section page
-attributes verified) with UEFI Secure Boot enabled. A temporary test PK/KEK/`db` key (without `omarchy-root.der` in UEFI `db`)
-signed test copies of `shimx64.efi` (SHA-256 `a6a96e786a81ef1aaa25462adf8b81bbae62bd69061ebb354cd68a7ac115af5d`) and
+We tested the boot chain under QEMU OVMF (`OVMF_CODE_4M.secboot.strictnx.fd`) and AAVMF (`AAVMF_CODE.secboot.strictnx.fd`, Debian
+`edk2 2025.02-8+deb13u1`, with `EFI_MEMORY_ATTRIBUTE_PROTOCOL` `HASMAP|NX` active and page attributes `rw-`, `r-x`, and `r--`
+verified on every section) with UEFI Secure Boot enabled. A temporary test PK/KEK/`db` key (without `omarchy-root.der` in UEFI
+`db`) signed test copies of `shimx64.efi` (SHA-256 `a6a96e786a81ef1aaa25462adf8b81bbae62bd69061ebb354cd68a7ac115af5d`) and
 `shimaa64.efi` (SHA-256 `ed62dcd4a3519599b645f2db818b906e68193a6b073382d90206fe367428dfb3`) with `omarchy-root.der` embedded.
 All 14 test cases passed against published Omarchy-signed packages from `pkgs.omarchy.org/edge`:
 
@@ -192,26 +192,25 @@ Yes. All patches and kernel configurations are public in:
 - aarch64: https://github.com/omacom/omarchy-pkgs/tree/43e267ec8597f17689bffdb34bb3ff3bb1d6ab77/pkgbuilds/linux-omarchy-aarch64
 
 The only Secure Boot policy patches in these trees are the early lockdown patches listed above. The remaining patches are the Arch
-Linux base patchset, BORE and ADIOS schedulers, and hardware enablement (Intel/AMD/NVIDIA display and power fixes on x86_64;
-Qualcomm Snapdragon platform, DTB, and driver patches on aarch64). Only `linux-omarchy` (x86_64) and `linux-omarchy-efi-signed`
-(aarch64) are EFI-signed by `bin/efi-sign-pkg`.
+Linux base patchset, BORE and ADIOS schedulers, and hardware enablement (Intel/AMD/NVIDIA display and power fixes on x86_64, and
+Qualcomm Snapdragon platform, DTB, and driver patches on aarch64). `bin/efi-sign-pkg` signs only `linux-omarchy` (x86_64) and
+`linux-omarchy-efi-signed` (aarch64).
 
 *******************************************************************************
 ### Do you use an ephemeral key for signing kernel modules?
 ### If not, please describe how you ensure that one kernel build does not load modules built for another kernel.
 *******************************************************************************
-Yes, for all in-tree modules. Every in-tree module on both architectures is signed during the kernel build with an ephemeral
-per-build ECDSA key (`CONFIG_MODULE_SIG_KEY="certs/signing_key.pem"`) that is discarded when the build finishes. Published
-`linux-omarchy` and `linux-omarchy-headers` packages on both architectures are verified not to ship `certs/signing_key.pem`.
+Yes, for all in-tree modules. Each kernel build signs all in-tree modules on both architectures with an ephemeral per-build ECDSA
+key (`CONFIG_MODULE_SIG_KEY="certs/signing_key.pem"`) and discards it when the build finishes. We checked the published
+`linux-omarchy` and `linux-omarchy-headers` packages on both architectures. None contain `certs/signing_key.pem`.
 
-Out-of-tree module packages (`linux-omarchy-nvidia-open` 620.85.02, proprietary `linux-omarchy-nvidia-580xx` 580.196.11,
-`linux-omarchy-ipu7` 1.0.6, `linux-omarchy-v4l2loopback` 0.15.4, `linux-omarchy-openrazer` 3.12.5.20261128, and
-`linux-omarchy-xpadneo` 0.10.5 on x86_64; `linux-omarchy-nvidia-open` 620.85.02, `linux-omarchy-v4l2loopback` 0.15.4, and
-`linux-omarchy-xpadneo` 0.10.5 on aarch64) are built in lockstep recipes (`linux-omarchy-modules` and
-`linux-omarchy-aarch64-modules`). Each package depends on an exact kernel `pkgver-pkgrel` and is signed by a dedicated Google
-Cloud HSM module-signing key (`certs/omarchy-modules.pem`, separate from the Secure Boot root CA; details at
-https://github.com/omacom/omarchy-pkgs/blob/43e267ec8597f17689bffdb34bb3ff3bb1d6ab77/release/modules-ca/README.md) embedded via
-`CONFIG_SYSTEM_TRUSTED_KEYS`.
+Lockstep recipes (`linux-omarchy-modules` and `linux-omarchy-aarch64-modules`) build the out-of-tree module packages
+(`linux-omarchy-nvidia-open` 620.85.02, proprietary `linux-omarchy-nvidia-580xx` 580.196.11, `linux-omarchy-ipu7` 1.0.6,
+`linux-omarchy-v4l2loopback` 0.15.4, `linux-omarchy-openrazer` 3.12.5.20261128, and `linux-omarchy-xpadneo` 0.10.5 on x86_64, and
+`linux-omarchy-nvidia-open` 620.85.02, `linux-omarchy-v4l2loopback` 0.15.4, and `linux-omarchy-xpadneo` 0.10.5 on aarch64). Each
+package depends on an exact kernel `pkgver-pkgrel`. A dedicated Google Cloud HSM key (`certs/omarchy-modules.pem`, separate from
+the Secure Boot root CA) signs these modules and is embedded via `CONFIG_SYSTEM_TRUSTED_KEYS` (details at
+https://github.com/omacom/omarchy-pkgs/blob/43e267ec8597f17689bffdb34bb3ff3bb1d6ab77/release/modules-ca/README.md).
 
 Both architectures disable `CONFIG_MODULE_FORCE_LOAD` and `CONFIG_MODVERSIONS`, requiring an exact `vermagic` match including
 `UTS_RELEASE` (`7.3.10-6-omarchy`, `7.3.8-26-omarchy`). Every published kernel build increments `pkgrel`, assigning a distinct
@@ -220,10 +219,10 @@ Both architectures disable `CONFIG_MODULE_FORCE_LOAD` and `CONFIG_MODVERSIONS`, 
 compromise, we disable the Cloud HSM key, generate a replacement key, update `certs/omarchy-modules.pem`, and add the compromised
 certificate to `CONFIG_SYSTEM_REVOCATION_KEYS` in a new kernel release.
 
-Module signatures are verified against `.secondary_trusted_keys`, which contains built-in keys (`CONFIG_SYSTEM_TRUSTED_KEYS` plus
-the per-build ephemeral key) and permits runtime additions only when signed by a built-in key
-(`CONFIG_SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN=y`). `CONFIG_INTEGRITY_MACHINE_KEYRING` is not set and no `.platform`
-keyring fallback patch is carried, so neither MOK keys nor UEFI `db` keys can authorize kernel modules.
+The kernel verifies module signatures against `.secondary_trusted_keys`, which holds built-in keys (`CONFIG_SYSTEM_TRUSTED_KEYS`
+plus the per-build ephemeral key) and permits runtime additions only when signed by a built-in key
+(`CONFIG_SECONDARY_TRUSTED_KEYRING_SIGNED_BY_BUILTIN=y`). `CONFIG_INTEGRITY_MACHINE_KEYRING` is not set and we carry no
+`.platform` keyring fallback patch, so neither MOK keys nor UEFI `db` keys can authorize kernel modules.
 
 *******************************************************************************
 ### If you use vendor_db functionality of providing multiple certificates and/or hashes please briefly describe your certificate setup.
@@ -258,10 +257,10 @@ verifies SHA-256 digests of all local inputs (`pjones.asc`, `omarchy-root.der`, 
 (pinning subkey `02093E0D19DDE0F7DFFBB53C1FD3F540256A1372` and master key `B00B48BC731AA8840FED9FB0EED266B70F4FEF10`).
 
 The build compiles all six x86_64 and aarch64 EFI binaries plus `BOOTX64.CSV` and `BOOTAA64.CSV` serially (`make -j1`) with
-`SOURCE_DATE_EPOCH=1795522430`. It then runs `scripts/verify_and_sbom.py` (with `scripts/sbom_builder.py`) for fail-closed PE,
-NX, alignment, SBAT, `.sbatlevel`, `.vendor_cert`, `DEFAULT_LOADER`, and CSV verification plus deterministic SPDX 2.3 SBOM
-generation (`sbom.spdx.json`), prints submitted and newly-built SHA-256 digests, and fails closed on any `SHA256SUMS`, `diff -u`,
-or `cmp` mismatch.
+`SOURCE_DATE_EPOCH=1795522430`. It then runs `scripts/verify_and_sbom.py` (with `scripts/sbom_builder.py`) to verify PE headers,
+NX, alignment, SBAT, `.sbatlevel`, `.vendor_cert`, `DEFAULT_LOADER`, and CSV files, and to generate the deterministic SPDX 2.3
+SBOM (`sbom.spdx.json`). Finally, it prints submitted and newly-built SHA-256 digests and aborts the build on any `SHA256SUMS`,
+`diff -u`, or `cmp` mismatch.
 
 *******************************************************************************
 ### Which files in this repo are the logs for your build?
@@ -307,10 +306,10 @@ touch. The root CA signs only our Boot signing certificates.
 The Boot signing key (`O=Omacom Foundation, CN=Omarchy Secure Boot Signing 1`, RSA-4096, valid 2026-11-24 to 2029-11-24, Code
 Signing EKU) was generated inside Google Cloud HSM (FIPS 140-2 Level 3) and cannot be exported. Only one service identity can sign
 with it, and every signature is logged. If the Boot signing key is compromised, we disable it in Cloud HSM, convene custodians to
-issue a replacement Boot signing certificate from the offline YubiHSM root CA, submit a new shim with the compromised leaf
-certificate in `vendor_dbx`, and coordinate a `shim.omarchy` SBAT bump or UEFI `dbx` update to revoke earlier Microsoft-signed
-shims that still trust the compromised leaf. If the offline root CA were compromised, we would generate a new root CA, submit a
-replacement shim, and coordinate UEFI `dbx` and `shim.omarchy` SBAT revocation of all shims embedding the compromised root CA.
+issue a replacement Boot signing certificate from the offline YubiHSM root CA, and submit a new shim listing the compromised leaf
+in `vendor_dbx`. We also coordinate a `shim.omarchy` SBAT bump or UEFI `dbx` update to revoke earlier Microsoft-signed shims that
+still trust the compromised leaf. If the offline root CA were compromised, we would generate a new root CA, submit a replacement
+shim, and coordinate UEFI `dbx` and `shim.omarchy` SBAT revocation of all shims embedding the compromised root CA.
 
 *******************************************************************************
 ### Do you use EV certificates as embedded certificates in the shim?
@@ -368,8 +367,8 @@ fwupd-efi.omarchy,1,Omarchy,fwupd-efi-omarchy-signed,1.9-1,https://omarchy.org
 
 `vmlinuz.efi.signed` on aarch64 (`linux-omarchy-efi-signed` 7.3-33, built from
 https://github.com/omacom/omarchy-pkgs/tree/43e267ec8597f17689bffdb34bb3ff3bb1d6ab77/pkgbuilds/linux-omarchy-efi-signed and
-https://github.com/omacom/omarchy-pkgs/tree/43e267ec8597f17689bffdb34bb3ff3bb1d6ab77/pkgbuilds/systemd-stub-omarchy;
-`systemd-stub`-wrapped kernel with embedded Qualcomm DTBs and SMBIOS HWIDs, no embedded `.cmdline` or `.initrd`):
+https://github.com/omacom/omarchy-pkgs/tree/43e267ec8597f17689bffdb34bb3ff3bb1d6ab77/pkgbuilds/systemd-stub-omarchy). This image
+wraps the kernel in `systemd-stub` with embedded Qualcomm DTBs and SMBIOS HWIDs, and has no embedded `.cmdline` or `.initrd`:
 
 ```
 sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
@@ -417,26 +416,25 @@ https://github.com/omacom/omarchy-pkgs/tree/43e267ec8597f17689bffdb34bb3ff3bb1d6
 ### If your GRUB2 or systemd-boot launches any other binaries that are not the Linux kernel in SecureBoot mode, please provide further details on what is launched and how it enforces Secureboot lockdown.
 *******************************************************************************
 Omarchy's default `loader.conf` sets `auto-entries yes`, so systemd-boot auto-discovers and chainloads Windows Boot Manager
-(`\EFI\Microsoft\Boot\bootmgfw.efi`) when present for dual-boot. Any non-Linux EFI binary launched by systemd-boot is verified
-through UEFI `LoadImage()` against firmware `db` (or shim / MOK where applicable), rejecting unauthenticated EFI binaries. For
-Omarchy itself, systemd-boot launches Omarchy-signed Linux kernels (`linux-omarchy` EFI stub on x86_64, and
-`linux-omarchy-efi-signed` on aarch64) via BLS Type #1 entries, with an external unauthenticated initramfs and `options` line on
-the ESP (`editor no` disables interactive boot-time editing). Even if an ESP entry's `options` line or initramfs is modified, the
-signed kernel still enforces Secure Boot integrity lockdown and refuses unsigned modules, `lockdown=` overrides, and initrd ACPI
-table upgrades.
+(`\EFI\Microsoft\Boot\bootmgfw.efi`) when present for dual-boot. systemd-boot verifies any non-Linux EFI binary through UEFI
+`LoadImage()` against firmware `db` (or shim and MOK) and rejects unauthenticated binaries. For Omarchy itself, systemd-boot
+launches Omarchy-signed Linux kernels (`linux-omarchy` EFI stub on x86_64, and `linux-omarchy-efi-signed` on aarch64) via BLS
+Type #1 entries, with an external unauthenticated initramfs and `options` line on the ESP (`editor no` disables interactive
+boot-time editing). Even if an ESP entry's `options` line or initramfs is modified, the signed kernel still enforces Secure Boot
+integrity lockdown and refuses unsigned modules, `lockdown=` overrides, and initrd ACPI table upgrades.
 
 *******************************************************************************
 ### How do the launched components prevent execution of unauthenticated code?
 *******************************************************************************
-UEFI firmware verifies shim against Microsoft UEFI CA 2023. Shim verifies `systemd-boot` and `fwupd-efi` against
-`omarchy-root.der` with SBAT checks (alongside UEFI `db` and MOK).
+UEFI firmware verifies shim against Microsoft UEFI CA 2023. Shim verifies systemd-boot and fwupd-efi against `omarchy-root.der`
+with SBAT checks (alongside UEFI `db` and MOK).
 
-On x86_64, `systemd-boot` loads the signed `vmlinuz` EFI stub through shim's hooked `LoadImage()`. On aarch64, `systemd-boot`
-loads the signed `vmlinuz.efi.signed` outer image (`systemd-stub`) through shim's hooked `LoadImage()`, and `systemd-stub` then
-loads its embedded authenticated `.linux` payload directly while temporarily suspending PE verification for that inner image. On
-both architectures, the kernel enforces early integrity lockdown, module signature verification, and kexec signature verification
-regardless of kernel command line. Kernel lockdown protects kernel and firmware integrity, while an external BLS Type #1 initramfs
-on the ESP can execute unauthenticated userspace code.
+On x86_64, systemd-boot loads the signed `vmlinuz` EFI stub through shim's hooked `LoadImage()`. On aarch64, systemd-boot loads
+the signed `vmlinuz.efi.signed` outer image (`systemd-stub`) through shim's hooked `LoadImage()`. `systemd-stub` then boots its
+embedded authenticated `.linux` payload directly, suspending PE verification only for that inner payload. On both architectures,
+the kernel enforces early integrity lockdown, module signature verification, and kexec signature verification regardless of kernel
+command line. Kernel lockdown protects kernel and firmware integrity, while an external BLS Type #1 initramfs on the ESP can
+execute unauthenticated userspace code.
 
 *******************************************************************************
 ### Does your shim load any loaders that support loading unsigned kernels (e.g. certain GRUB2 configurations)?
@@ -468,16 +466,16 @@ None yet.
   UEFI `dbx` Authenticode hashes.
 - Verifier unit tests (`tests/test_verify_and_sbom.py`, stdlib `unittest`): run `python3 -B -m unittest discover -s tests -v`
   (16 tests passing on Python 3.12 and 3.15).
-- Signed second-stage and kernel packages can be fetched from our pacman repositories via
-  https://pkgs.omarchy.org/edge/x86_64/omarchy.db and https://pkgs.omarchy.org/edge/aarch64/omarchy.db (directory listing is
-  disabled; each `omarchy.db` lists the `.pkg.tar.zst` filenames served under the same path prefix).
+- Fetch signed second-stage and kernel packages from our pacman repositories via https://pkgs.omarchy.org/edge/x86_64/omarchy.db
+  and https://pkgs.omarchy.org/edge/aarch64/omarchy.db. Directory listing is disabled, and each `omarchy.db` lists the
+  `.pkg.tar.zst` filenames served under the same path prefix.
 
 *******************************************************************************
 ### AI-assisted submission declaration
 *******************************************************************************
-Yes. Generative-AI tools assisted with research, drafting and refining `Dockerfile`, `scripts/verify_and_sbom.py`,
+Yes. Generative-AI tools assisted with research and with drafting `Dockerfile`, `scripts/verify_and_sbom.py`,
 `scripts/sbom_builder.py`, `tests/test_verify_and_sbom.py`, QEMU strict-NX test scripts, and `README.md`.
 
-Both security contacts, Krzysztof Wilczyński (primary) and Emir Beganovic (secondary), have reviewed, verified, and signed off on
-the entire submission. Both understand the Secure Boot chain and build process, take full responsibility for its correctness,
-security, reproducibility, provenance, and license compliance, and will answer review questions directly.
+Both security contacts, Krzysztof Wilczyński (primary) and Emir Beganovic (secondary), have reviewed and verified the entire
+submission. Both understand the Secure Boot chain and build process, take full responsibility for its correctness, security,
+reproducibility, provenance, and license compliance, and will answer review questions directly.
