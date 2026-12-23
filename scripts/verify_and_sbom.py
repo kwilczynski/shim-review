@@ -2,24 +2,34 @@
 """Fail-closed PE/SBAT/cert verifier and deterministic SPDX 2.3 SBOM generator
 for Omarchy's shim 16.1 x86_64 and aarch64 reproducible container build.
 
-Uses Python standard library only so no extra runtime packages are needed.
+Uses Python standard library modules plus the openssl CLI for X.509 certificate
+metadata inspection.
 """
 
 from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
-from datetime import datetime, timezone
 import hashlib
 import json
 import logging
 import os
 from pathlib import Path
-import re
 import struct
 import subprocess
 import sys
 import time
+from typing import NoReturn
+
+from scripts.sbom_builder import (
+    BASE_IMAGE_SPDX_ID,
+    BUILD_ENV_SPDX_ID,
+    BUNDLED_GNUEFI_SPDX_ID,
+    BUNDLED_OPENSSL_SPDX_ID,
+    SbomInputs,
+    build_sbom_document,
+    spdx_id,
+)
 
 LOGGER = logging.getLogger(__name__)
 
@@ -27,19 +37,59 @@ PE_MACHINES = {
     "x86_64": 0x8664,
     "aarch64": 0xAA64,
 }
+EFI_APPLICATION_SUBSYSTEM = 10
+MIN_SECTION_ALIGNMENT = 4096
 NX_COMPAT_BIT = 0x0100
 SECTION_MEM_EXECUTE = 0x20000000
 SECTION_MEM_WRITE = 0x80000000
-
-BASE_IMAGE_SPDX_ID = "SPDXRef-BaseImage-debian-trixie"
-SHIM_SOURCE_SPDX_ID = "SPDXRef-Source-shim"
-VENDOR_CERT_SPDX_ID = "SPDXRef-Input-omarchy-root-der"
-VENDOR_SBAT_SPDX_ID = "SPDXRef-Input-sbat-omarchy-csv"
 
 EXPECTED_SBAT_HEADER = [
     "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md",
     "shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim",
 ]
+
+__all__ = [
+    "ARTIFACTS",
+    "BASE_IMAGE_SPDX_ID",
+    "BUILD_ENV_SPDX_ID",
+    "BUNDLED_GNUEFI_SPDX_ID",
+    "BUNDLED_OPENSSL_SPDX_ID",
+    "CSV_ARTIFACTS",
+    "EFI_APPLICATION_SUBSYSTEM",
+    "EXPECTED_SBAT_HEADER",
+    "LOGGER",
+    "NX_COMPAT_BIT",
+    "PE_MACHINES",
+    "PeArtifactSpec",
+    "SECTION_MEM_EXECUTE",
+    "SECTION_MEM_WRITE",
+    "SbomInputs",
+    "VerificationContext",
+    "build_sbom_document",
+    "configure_logging",
+    "main",
+    "parse_args",
+    "parse_pe64",
+    "parse_sbatlevel",
+    "sha256_bytes",
+    "sha256_file",
+    "spdx_id",
+    "verify_and_build_sbom",
+    "verify_csv_artifact",
+    "verify_pe_artifact",
+]
+
+
+@dataclass(frozen=True)
+class CoffHeader:
+    """COFF header fields and optional-header location."""
+
+    machine: int
+    section_count: int
+    symbol_table_offset: int
+    symbol_count: int
+    optional_header_offset: int
+    optional_header_size: int
 
 
 @dataclass(frozen=True)
@@ -47,12 +97,20 @@ class PeLayout:
     """Offsets and header fields extracted from a PE32+ image."""
 
     machine: int
+    subsystem: int
     dll_characteristics: int
+    section_alignment: int
     size_of_headers: int
     checksum_offset: int
     security_directory_offset: int
-    security_table_offset: int
-    security_table_size: int
+
+
+@dataclass(frozen=True)
+class PeSecurityDirectory:
+    """Offset and size of the PE Authenticode Security DataDirectory."""
+
+    table_offset: int
+    table_size: int
 
 
 @dataclass(frozen=True)
@@ -72,19 +130,8 @@ class VerificationContext:
     output_dir: Path
     vendor_cert_name: str
     vendor_cert_der: bytes
-    expected_sbat: list[str]
+    expected_sbat_bytes: bytes
     expected_sbatlevel: str
-
-
-@dataclass(frozen=True)
-class SbomInputs:
-    """Resolved input files and metadata included in the SPDX document."""
-
-    vendor_cert_der: bytes
-    certificate_metadata: str
-    sbat_csv_bytes: bytes
-    vendor_sbat_lines: list[str]
-    toolchain_lines: list[str]
 
 
 ARTIFACTS = [
@@ -135,8 +182,8 @@ def sha256_file(file_path: Path) -> str:
     return sha256_bytes(file_path.read_bytes())
 
 
-def _parse_pe_header(image_bytes: bytes) -> tuple[PeLayout, int, int, int]:
-    """Parse DOS, COFF, and PE32+ optional headers."""
+def _parse_dos_and_coff_header(image_bytes: bytes) -> CoffHeader:
+    """Parse DOS and COFF headers and return validated offsets and counts."""
     if len(image_bytes) < 0x40 or image_bytes[:2] != b"MZ":
         raise ValueError("missing MZ header")
     pe_header_offset = struct.unpack_from("<I", image_bytes, 0x3C)[0]
@@ -152,9 +199,6 @@ def _parse_pe_header(image_bytes: bytes) -> tuple[PeLayout, int, int, int]:
     symbol_table_offset, symbol_count = struct.unpack_from(
         "<II", image_bytes, pe_header_offset + 12
     )
-    string_table_offset = (
-        symbol_table_offset + symbol_count * 18 if symbol_table_offset else 0
-    )
     optional_header_size = struct.unpack_from("<H", image_bytes, pe_header_offset + 20)[
         0
     ]
@@ -163,92 +207,151 @@ def _parse_pe_header(image_bytes: bytes) -> tuple[PeLayout, int, int, int]:
         optional_header_offset + optional_header_size > len(image_bytes)
     ):
         raise ValueError("PE optional header too small")
-    optional_magic = struct.unpack_from("<H", image_bytes, optional_header_offset)[0]
+    return CoffHeader(
+        machine=machine,
+        section_count=section_count,
+        symbol_table_offset=symbol_table_offset,
+        symbol_count=symbol_count,
+        optional_header_offset=optional_header_offset,
+        optional_header_size=optional_header_size,
+    )
+
+
+def _parse_coff_string_table_bounds(
+    image_bytes: bytes, symbol_table_offset: int, symbol_count: int
+) -> tuple[int, int]:
+    """Validate and return COFF string-table offset and declared byte size."""
+    if not symbol_table_offset:
+        return 0, 0
+    string_table_offset = symbol_table_offset + symbol_count * 18
+    if string_table_offset + 4 > len(image_bytes):
+        raise ValueError("COFF string table header extends past EOF")
+    string_table_size = struct.unpack_from("<I", image_bytes, string_table_offset)[0]
+    if string_table_size < 4 or string_table_offset + string_table_size > len(
+        image_bytes
+    ):
+        raise ValueError("COFF string table size exceeds image bounds")
+    return string_table_offset, string_table_size
+
+
+def _parse_coff_and_optional_header(
+    image_bytes: bytes,
+) -> tuple[PeLayout, PeSecurityDirectory, tuple[int, int, int, int]]:
+    """Parse DOS, COFF, and PE32+ optional headers with strict bounds checks."""
+    coff_header = _parse_dos_and_coff_header(image_bytes)
+    optional_offset = coff_header.optional_header_offset
+    optional_magic = struct.unpack_from("<H", image_bytes, optional_offset)[0]
     if optional_magic != 0x020B:
         raise ValueError(
             f"unexpected optional header magic 0x{optional_magic:04x} "
             "(expected PE32+ 0x020b)"
         )
-    data_directory_count = struct.unpack_from(
-        "<I", image_bytes, optional_header_offset + 108
-    )[0]
+    data_directory_count = struct.unpack_from("<I", image_bytes, optional_offset + 108)[
+        0
+    ]
     if data_directory_count <= 4:
         raise ValueError("missing Security DataDirectory slot")
-    security_directory_offset = optional_header_offset + 112 + 4 * 8
-    security_table_offset, security_table_size = struct.unpack_from(
+    if 112 + data_directory_count * 8 > coff_header.optional_header_size:
+        raise ValueError("PE data directory count exceeds optional header size")
+    size_of_headers = struct.unpack_from("<I", image_bytes, optional_offset + 60)[0]
+    section_table_offset = optional_offset + coff_header.optional_header_size
+    if size_of_headers > len(image_bytes) or (
+        section_table_offset + coff_header.section_count * 40 > size_of_headers
+    ):
+        raise ValueError("PE section table exceeds SizeOfHeaders")
+
+    string_table_offset, string_table_size = _parse_coff_string_table_bounds(
+        image_bytes, coff_header.symbol_table_offset, coff_header.symbol_count
+    )
+    security_directory_offset = optional_offset + 112 + 4 * 8
+    table_offset, table_size = struct.unpack_from(
         "<II", image_bytes, security_directory_offset
     )
     layout = PeLayout(
-        machine=machine,
-        dll_characteristics=struct.unpack_from(
-            "<H", image_bytes, optional_header_offset + 70
-        )[0],
-        size_of_headers=struct.unpack_from(
-            "<I", image_bytes, optional_header_offset + 60
-        )[0],
-        checksum_offset=optional_header_offset + 64,
+        machine=coff_header.machine,
+        subsystem=struct.unpack_from("<H", image_bytes, optional_offset + 68)[0],
+        dll_characteristics=struct.unpack_from("<H", image_bytes, optional_offset + 70)[
+            0
+        ],
+        section_alignment=struct.unpack_from("<I", image_bytes, optional_offset + 32)[
+            0
+        ],
+        size_of_headers=size_of_headers,
+        checksum_offset=optional_offset + 64,
         security_directory_offset=security_directory_offset,
-        security_table_offset=security_table_offset,
-        security_table_size=security_table_size,
     )
     return (
         layout,
-        optional_header_offset + optional_header_size,
-        section_count,
-        string_table_offset,
+        PeSecurityDirectory(table_offset=table_offset, table_size=table_size),
+        (
+            section_table_offset,
+            coff_header.section_count,
+            string_table_offset,
+            string_table_size,
+        ),
     )
 
 
 def _decode_section_name(
-    image_bytes: bytes, raw_name: bytes, string_table_offset: int
+    image_bytes: bytes,
+    raw_name: bytes,
+    string_table_offset: int,
+    string_table_size: int,
 ) -> str:
     """Decode an 8-byte COFF section name or /NNN string-table reference."""
     section_name = raw_name.split(b"\x00", 1)[0].decode("ascii", "replace")
-    if (
-        section_name.startswith("/")
-        and string_table_offset
-        and section_name[1:].isdigit()
-    ):
-        string_offset = string_table_offset + int(section_name[1:])
-        if string_offset < len(image_bytes):
-            return (
-                image_bytes[string_offset:]
-                .split(b"\x00", 1)[0]
-                .decode("ascii", "replace")
+    if section_name.startswith("/") and section_name[1:].isdigit():
+        if not string_table_offset:
+            raise ValueError(
+                f"section {section_name!r} references missing COFF string table"
             )
+        relative_offset = int(section_name[1:])
+        if relative_offset < 4 or relative_offset >= string_table_size:
+            raise ValueError(
+                f"section {section_name!r} string-table offset out of bounds"
+            )
+        string_slice = image_bytes[
+            string_table_offset
+            + relative_offset : string_table_offset
+            + string_table_size
+        ]
+        if b"\x00" not in string_slice:
+            raise ValueError(f"unterminated COFF string-table entry {section_name!r}")
+        return string_slice.split(b"\x00", 1)[0].decode("ascii", "replace")
     return section_name
 
 
 def _parse_pe_sections(
-    image_bytes: bytes,
-    section_table_offset: int,
-    section_count: int,
-    string_table_offset: int,
+    image_bytes: bytes, table_bounds: tuple[int, int, int, int]
 ) -> tuple[dict[str, dict], list[tuple[int, int]]]:
-    """Parse the PE section table and resolve COFF long section names."""
+    """Parse the PE section table, rejecting duplicate names and OOB bounds."""
+    section_table_offset, section_count, string_table_offset, string_table_size = (
+        table_bounds
+    )
     sections: dict[str, dict] = {}
     section_spans: list[tuple[int, int]] = []
     for section_index in range(section_count):
         header_offset = section_table_offset + section_index * 40
-        if header_offset + 40 > len(image_bytes):
-            raise ValueError("PE section table extends past EOF")
         section_name = _decode_section_name(
             image_bytes,
             image_bytes[header_offset : header_offset + 8],
             string_table_offset,
+            string_table_size,
         )
+        if section_name in sections:
+            raise ValueError(f"duplicate PE section name {section_name!r}")
         virtual_size, virtual_address, raw_data_size, raw_data_offset = (
             struct.unpack_from("<IIII", image_bytes, header_offset + 8)
         )
-        characteristics = struct.unpack_from("<I", image_bytes, header_offset + 36)[0]
         if raw_data_offset + raw_data_size > len(image_bytes):
             raise ValueError(f"section {section_name!r} extends past EOF")
         sections[section_name] = {
             "virtual_size": virtual_size,
             "virtual_address": virtual_address,
             "raw_data_size": raw_data_size,
-            "raw_data_offset": raw_data_offset,
-            "characteristics": characteristics,
+            "characteristics": struct.unpack_from(
+                "<I", image_bytes, header_offset + 36
+            )[0],
             "data": image_bytes[raw_data_offset : raw_data_offset + raw_data_size],
         }
         if raw_data_size:
@@ -257,9 +360,12 @@ def _parse_pe_sections(
 
 
 def _pe_authenticode_sha256(
-    image_bytes: bytes, layout: PeLayout, section_spans: list[tuple[int, int]]
+    image_bytes: bytes,
+    layout: PeLayout,
+    security_dir: PeSecurityDirectory,
+    section_spans: list[tuple[int, int]],
 ) -> str:
-    """Compute the Authenticode PE SHA-256 digest with 8-byte tail alignment."""
+    """Compute the Authenticode PE SHA-256 digest with contiguous sections."""
     # Standard PE Authenticode SHA-256 digest (Microsoft Authenticode PE spec /
     # sbsign): unsigned PEs are zero-padded to an 8-byte boundary before
     # WIN_CERTIFICATE is appended.
@@ -278,11 +384,16 @@ def _pe_authenticode_sha256(
                 f"overlapping PE section at 0x{span_offset:x} < "
                 f"0x{hashed_end_offset:x}"
             )
+        if span_offset > hashed_end_offset:
+            raise ValueError(
+                f"gap before PE section at 0x{span_offset:x} > "
+                f"0x{hashed_end_offset:x}"
+            )
         digest.update(image_bytes[span_offset : span_offset + span_size])
         hashed_end_offset = span_offset + span_size
     signed_content_end = (
-        len(image_bytes) - layout.security_table_size
-        if layout.security_table_size
+        len(image_bytes) - security_dir.table_size
+        if security_dir.table_size
         else len(image_bytes)
     )
     if signed_content_end > hashed_end_offset:
@@ -294,20 +405,18 @@ def _pe_authenticode_sha256(
 
 def parse_pe64(image_bytes: bytes) -> dict:
     """Parse a PE32+ binary and return metadata, sections, and Authenticode hash."""
-    layout, section_table_offset, section_count, string_table_offset = _parse_pe_header(
-        image_bytes
-    )
-    sections, section_spans = _parse_pe_sections(
-        image_bytes, section_table_offset, section_count, string_table_offset
-    )
+    layout, security_dir, table_bounds = _parse_coff_and_optional_header(image_bytes)
+    sections, section_spans = _parse_pe_sections(image_bytes, table_bounds)
     return {
         "machine": layout.machine,
+        "subsystem": layout.subsystem,
         "dll_characteristics": layout.dll_characteristics,
-        "security_table_offset": layout.security_table_offset,
-        "security_table_size": layout.security_table_size,
+        "section_alignment": layout.section_alignment,
+        "security_table_offset": security_dir.table_offset,
+        "security_table_size": security_dir.table_size,
         "sections": sections,
         "authenticode_sha256": _pe_authenticode_sha256(
-            image_bytes, layout, section_spans
+            image_bytes, layout, security_dir, section_spans
         ),
     }
 
@@ -328,99 +437,145 @@ def parse_sbatlevel(sbatlevel_blob: bytes) -> str:
             f"invalid .sbatlevel offsets: prev={previous_start}, "
             f"latest={latest_start}, len={len(sbatlevel_blob)}"
         )
-    previous_text = (
-        sbatlevel_blob[previous_start:latest_start].split(b"\x00", 1)[0].decode("ascii")
-    )
-    latest_text = sbatlevel_blob[latest_start:].split(b"\x00", 1)[0].decode("ascii")
+    previous_slice = sbatlevel_blob[previous_start:latest_start]
+    latest_slice = sbatlevel_blob[latest_start:]
+    if b"\x00" not in previous_slice:
+        raise ValueError("unterminated [previous] payload in .sbatlevel")
+    if b"\x00" not in latest_slice:
+        raise ValueError("unterminated [latest] payload in .sbatlevel")
+    previous_text = previous_slice.split(b"\x00", 1)[0].decode("ascii")
+    latest_text = latest_slice.split(b"\x00", 1)[0].decode("ascii")
     return f"[previous]\n{previous_text.strip()}\n\n[latest]\n{latest_text.strip()}\n"
 
 
-def spdx_id(prefix: str, value: str) -> str:
-    """Return a valid SPDX identifier derived from prefix and value."""
-    cleaned = re.sub(r"[^A-Za-z0-9.-]+", "-", value).strip("-")
-    return f"SPDXRef-{prefix}-{cleaned}"
-
-
-def _fail_verification(message: str) -> None:
-    """Log a verification failure and terminate with a non-zero exit message."""
+def _fail_verification(message: str) -> NoReturn:
+    """Log a verification failure once with timestamp and exit non-zero."""
     LOGGER.error("%s", message)
-    raise SystemExit(message)
+    raise SystemExit(1)
+
+
+def _require_section_payload(
+    artifact_name: str, sections: dict[str, dict], section_name: str
+) -> tuple[bytes, bytes]:
+    """Return (virtual_payload, trailing_padding) for a required PE section."""
+    if section_name not in sections:
+        _fail_verification(f"{artifact_name}: missing {section_name} section")
+    section = sections[section_name]
+    if section["virtual_size"] > section["raw_data_size"]:
+        _fail_verification(
+            f"{artifact_name}: {section_name} VirtualSize ({section['virtual_size']})"
+            f" exceeds SizeOfRawData ({section['raw_data_size']})"
+        )
+    virtual_size = section["virtual_size"]
+    return section["data"][:virtual_size], section["data"][virtual_size:]
 
 
 def _verify_sbat_section(
-    artifact_name: str, sections: dict[str, dict], expected_sbat: list[str]
+    artifact_name: str, sections: dict[str, dict], expected_sbat_bytes: bytes
 ) -> list[str]:
-    """Verify the .sbat PE section layout and exact LF-only CSV lines."""
-    if ".sbat" not in sections:
-        _fail_verification(f"{artifact_name}: missing .sbat section")
-    sbat_section = sections[".sbat"]
-    if sbat_section["virtual_size"] > sbat_section["raw_data_size"]:
-        _fail_verification(
-            f"{artifact_name}: .sbat VirtualSize ({sbat_section['virtual_size']}) > "
-            f"SizeOfRawData ({sbat_section['raw_data_size']})"
-        )
-    sbat_bytes = sbat_section["data"][: sbat_section["virtual_size"]].rstrip(b"\x00")
-    if b"\r" in sbat_bytes:
+    """Verify exact LF-terminated .sbat bytes and zero-only section padding."""
+    sbat_payload, sbat_padding = _require_section_payload(
+        artifact_name, sections, ".sbat"
+    )
+    if sbat_padding.strip(b"\x00"):
+        _fail_verification(f"{artifact_name}: non-zero trailing padding in .sbat")
+    if b"\r" in sbat_payload:
         _fail_verification(f"{artifact_name}: CRLF found in .sbat section")
-    sbat_lines = sbat_bytes.decode("utf-8").splitlines()
-    if sbat_lines != expected_sbat:
+    actual_bytes = sbat_payload.rstrip(b"\x00")
+    if actual_bytes != expected_sbat_bytes:
         _fail_verification(
             f"{artifact_name}: .sbat mismatch:\n"
-            f"  got:  {sbat_lines}\n  want: {expected_sbat}"
+            f"  got:  {actual_bytes!r}\n  want: {expected_sbat_bytes!r}"
         )
-    return sbat_lines
+    return actual_bytes.decode("utf-8").split("\n")[:-1]
+
+
+def _verify_vendor_cert_table(
+    artifact_name: str,
+    sections: dict[str, dict],
+    vendor_cert_der: bytes,
+    vendor_cert_name: str,
+) -> None:
+    """Validate shim's 16-byte .vendor_cert cert_table header and DER payload."""
+    cert_blob, _ = _require_section_payload(artifact_name, sections, ".vendor_cert")
+    if len(cert_blob) < 16:
+        _fail_verification(f"{artifact_name}: .vendor_cert table header too short")
+    auth_size, deauth_size, auth_offset, deauth_offset = struct.unpack_from(
+        "<IIII", cert_blob, 0
+    )
+    if deauth_size != 0:
+        _fail_verification(
+            f"{artifact_name}: unexpected non-empty vendor_dbx ({deauth_size} bytes)"
+        )
+    if auth_offset < 16 or auth_offset + auth_size > len(cert_blob):
+        _fail_verification(
+            f"{artifact_name}: invalid .vendor_cert authorized range "
+            f"(offset={auth_offset}, size={auth_size}, len={len(cert_blob)})"
+        )
+    if deauth_offset < auth_offset + auth_size or deauth_offset > len(cert_blob):
+        _fail_verification(
+            f"{artifact_name}: invalid .vendor_cert deauthorized offset {deauth_offset}"
+        )
+    if cert_blob[auth_offset : auth_offset + auth_size] != vendor_cert_der:
+        _fail_verification(
+            f"{artifact_name}: .vendor_cert authorized certificate does not match "
+            f"exact {vendor_cert_name} DER bytes"
+        )
 
 
 def _verify_shim_sections(
     artifact_spec: PeArtifactSpec,
-    image_bytes: bytes,
     sections: dict[str, dict],
     verification_context: VerificationContext,
 ) -> None:
-    """Verify .sbatlevel, .vendor_cert, and UTF-16LE DEFAULT_LOADER on shim."""
-    if ".sbatlevel" not in sections:
-        _fail_verification(f"{artifact_spec.name}: missing .sbatlevel section")
-    sbatlevel_section = sections[".sbatlevel"]
-    sbatlevel_text = parse_sbatlevel(
-        sbatlevel_section["data"][: sbatlevel_section["virtual_size"]]
+    """Verify .sbatlevel, .vendor_cert table, and mapped UTF-16LE DEFAULT_LOADER."""
+    sbatlevel_blob, _ = _require_section_payload(
+        artifact_spec.name, sections, ".sbatlevel"
     )
+    sbatlevel_text = parse_sbatlevel(sbatlevel_blob)
     if sbatlevel_text != verification_context.expected_sbatlevel:
         _fail_verification(
             f"{artifact_spec.name}: .sbatlevel mismatch:\n"
             f"--- got ---\n{sbatlevel_text}\n"
             f"--- want ---\n{verification_context.expected_sbatlevel}"
         )
-    if ".vendor_cert" not in sections:
-        _fail_verification(f"{artifact_spec.name}: missing .vendor_cert section")
-    if verification_context.vendor_cert_der not in sections[".vendor_cert"]["data"]:
-        _fail_verification(
-            f"{artifact_spec.name}: embedded .vendor_cert does not contain exact "
-            f"{verification_context.vendor_cert_name} DER bytes"
-        )
+    _verify_vendor_cert_table(
+        artifact_spec.name,
+        sections,
+        verification_context.vendor_cert_der,
+        verification_context.vendor_cert_name,
+    )
     if artifact_spec.expected_loader is None:
         _fail_verification(f"{artifact_spec.name}: missing expected DEFAULT_LOADER")
-    expected_loader = artifact_spec.expected_loader
-    assert expected_loader is not None
-    loader_utf16 = expected_loader.encode("utf-16le") + b"\x00\x00"
-    if loader_utf16 not in image_bytes:
+    loader_utf16 = artifact_spec.expected_loader.encode("utf-16le") + b"\x00\x00"
+    if not any(loader_utf16 in section["data"] for section in sections.values()):
         _fail_verification(
             f"{artifact_spec.name}: expected UTF-16LE DEFAULT_LOADER "
-            f"{expected_loader!r} not found"
+            f"{artifact_spec.expected_loader!r} not found in mapped PE sections"
         )
 
 
-def verify_pe_artifact(
-    artifact_spec: PeArtifactSpec, verification_context: VerificationContext
-) -> dict:
-    """Verify one EFI PE binary fail-closed and return its SBOM artifact dict."""
-    image_bytes = (verification_context.output_dir / artifact_spec.name).read_bytes()
-    parsed_pe = parse_pe64(image_bytes)
-
+def _verify_pe_nx_and_alignment(artifact_spec: PeArtifactSpec, parsed_pe: dict) -> None:
+    """Verify EFI subsystem, 4 KiB section alignment, NX_COMPAT, and W^X."""
     expected_machine = PE_MACHINES[artifact_spec.architecture]
     if parsed_pe["machine"] != expected_machine:
         _fail_verification(
             f"{artifact_spec.name}: unexpected PE machine "
             f"0x{parsed_pe['machine']:04x} (want 0x{expected_machine:04x})"
+        )
+    if parsed_pe["subsystem"] != EFI_APPLICATION_SUBSYSTEM:
+        _fail_verification(
+            f"{artifact_spec.name}: unexpected PE subsystem "
+            f"{parsed_pe['subsystem']} (want EFI_APPLICATION=10)"
+        )
+    section_alignment = parsed_pe["section_alignment"]
+    if (
+        section_alignment < MIN_SECTION_ALIGNMENT
+        or section_alignment & (section_alignment - 1) != 0
+    ):
+        _fail_verification(
+            f"{artifact_spec.name}: invalid SectionAlignment={section_alignment} "
+            "(require power of 2 >= 4096)"
         )
     if parsed_pe["security_table_offset"] != 0 or parsed_pe["security_table_size"] != 0:
         _fail_verification(
@@ -433,6 +588,11 @@ def verify_pe_artifact(
             f"DllCharacteristics=0x{parsed_pe['dll_characteristics']:04x}"
         )
     for section_name, section in parsed_pe["sections"].items():
+        if section["virtual_address"] % section_alignment != 0:
+            _fail_verification(
+                f"{artifact_spec.name}: section {section_name!r} VirtualAddress "
+                f"0x{section['virtual_address']:x} is not {section_alignment}-byte aligned"
+            )
         if (section["characteristics"] & SECTION_MEM_WRITE) and (
             section["characteristics"] & SECTION_MEM_EXECUTE
         ):
@@ -441,22 +601,35 @@ def verify_pe_artifact(
                 "writable+executable (breaks UEFI NX)"
             )
 
+
+def verify_pe_artifact(
+    artifact_spec: PeArtifactSpec, verification_context: VerificationContext
+) -> dict:
+    """Verify one EFI PE binary fail-closed and return its SBOM artifact dict."""
+    image_bytes = (verification_context.output_dir / artifact_spec.name).read_bytes()
+    parsed_pe = parse_pe64(image_bytes)
+    _verify_pe_nx_and_alignment(artifact_spec, parsed_pe)
+
     sbat_lines = _verify_sbat_section(
-        artifact_spec.name, parsed_pe["sections"], verification_context.expected_sbat
+        artifact_spec.name,
+        parsed_pe["sections"],
+        verification_context.expected_sbat_bytes,
     )
     if artifact_spec.role == "shim":
         _verify_shim_sections(
-            artifact_spec, image_bytes, parsed_pe["sections"], verification_context
+            artifact_spec, parsed_pe["sections"], verification_context
         )
 
     file_sha256 = sha256_bytes(image_bytes)
     LOGGER.info(
-        "[OK] %s: arch=%s size=%d machine=0x%04x DllChar=0x%04x (NX=1) "
-        "sha256=%s authenticode_sha256=%s",
+        "[OK] %s: arch=%s size=%d machine=0x%04x subsystem=%d align=%d "
+        "DllChar=0x%04x (NX=1) sha256=%s authenticode_sha256=%s",
         artifact_spec.name,
         artifact_spec.architecture,
         len(image_bytes),
         parsed_pe["machine"],
+        parsed_pe["subsystem"],
+        parsed_pe["section_alignment"],
         parsed_pe["dll_characteristics"],
         file_sha256,
         parsed_pe["authenticode_sha256"],
@@ -467,12 +640,12 @@ def verify_pe_artifact(
     if artifact_spec.role == "shim":
         LOGGER.info("     .sbatlevel: matches sbatlevel.expected.txt")
         LOGGER.info(
-            "     .vendor_cert: contains exact %s (sha256=%s)",
+            "     .vendor_cert: cert_table matches exact %s (deauth=0, sha256=%s)",
             verification_context.vendor_cert_name,
             sha256_bytes(verification_context.vendor_cert_der),
         )
         LOGGER.info(
-            "     DEFAULT_LOADER: %s (UTF-16LE verified)",
+            "     DEFAULT_LOADER: %s (UTF-16LE string present in mapped sections)",
             artifact_spec.expected_loader,
         )
 
@@ -493,13 +666,13 @@ def verify_pe_artifact(
 def verify_csv_artifact(
     output_dir: Path, csv_name: str, architecture: str, expected_line: str
 ) -> dict:
-    """Verify one UCS-2LE fallback CSV file and return its SBOM artifact dict."""
+    """Verify exact UCS-2LE (UTF-16LE + LF) fallback CSV bytes."""
     csv_bytes = (output_dir / csv_name).read_bytes()
-    decoded_content = csv_bytes.decode("utf-16le").strip()
-    if decoded_content != expected_line:
+    expected_bytes = (expected_line + "\n").encode("utf-16le")
+    if csv_bytes != expected_bytes:
         _fail_verification(
-            f"{csv_name}: unexpected UCS-2LE content {decoded_content!r} "
-            f"(want {expected_line!r})"
+            f"{csv_name}: unexpected UCS-2LE bytes "
+            f"(got {csv_bytes!r}, want {expected_bytes!r})"
         )
     file_sha256 = sha256_bytes(csv_bytes)
     LOGGER.info(
@@ -508,7 +681,7 @@ def verify_csv_artifact(
         architecture,
         len(csv_bytes),
         file_sha256,
-        decoded_content,
+        expected_line,
     )
     return {
         "name": csv_name,
@@ -516,273 +689,7 @@ def verify_csv_artifact(
         "role": "boot-csv",
         "size": len(csv_bytes),
         "sha256": file_sha256,
-        "content": decoded_content,
-    }
-
-
-def _build_input_packages(
-    cli_args: argparse.Namespace, sbom_inputs: SbomInputs
-) -> list[dict]:
-    """Build SPDX package entries for the base image, source, cert, and SBAT."""
-    base_digest = cli_args.base_image_digest
-    base_purl = (
-        f"pkg:oci/debian@{base_digest}"
-        "?repository_url=docker.io/library/debian&arch=amd64"
-    )
-    shim_tarball_url = (
-        "https://github.com/rhboot/shim/releases/download/"
-        f"{cli_args.shim_version}/shim-{cli_args.shim_version}.tar.bz2"
-    )
-    return [
-        {
-            "SPDXID": BASE_IMAGE_SPDX_ID,
-            "name": "debian:trixie",
-            "versionInfo": base_digest,
-            "downloadLocation": cli_args.base_image_ref,
-            "filesAnalyzed": False,
-            "supplier": "Organization: Debian Project",
-            "checksums": [
-                {
-                    "algorithm": "SHA256",
-                    "checksumValue": base_digest.split(":", 1)[-1],
-                }
-            ],
-            "externalRefs": [
-                {
-                    "referenceCategory": "PACKAGE-MANAGER",
-                    "referenceType": "purl",
-                    "referenceLocator": base_purl,
-                }
-            ],
-            "comment": f"Frozen APT snapshot: {cli_args.debian_snapshot}",
-        },
-        {
-            "SPDXID": SHIM_SOURCE_SPDX_ID,
-            "name": "shim",
-            "versionInfo": cli_args.shim_version,
-            "downloadLocation": shim_tarball_url,
-            "filesAnalyzed": False,
-            "licenseConcluded": "BSD-2-Clause-Patent",
-            "licenseDeclared": "BSD-2-Clause-Patent",
-            "supplier": "Organization: rhboot",
-            "checksums": [
-                {"algorithm": "SHA256", "checksumValue": cli_args.shim_sha256},
-                {"algorithm": "SHA512", "checksumValue": cli_args.shim_sha512},
-            ],
-            "comment": (
-                "PGP signature verified via gpgv against pjones.asc: "
-                f"subkey={cli_args.shim_pgp_subkey}, primary={cli_args.shim_pgp_fpr}"
-            ),
-        },
-        {
-            "SPDXID": VENDOR_CERT_SPDX_ID,
-            "name": "omarchy-root.der",
-            "versionInfo": "2026-11-24",
-            "downloadLocation": "NOASSERTION",
-            "filesAnalyzed": False,
-            "supplier": "Organization: Omacom Foundation",
-            "checksums": [
-                {
-                    "algorithm": "SHA256",
-                    "checksumValue": sha256_bytes(sbom_inputs.vendor_cert_der),
-                }
-            ],
-            "comment": (
-                "Embedded Secure Boot CA certificate (DER): "
-                + "; ".join(sbom_inputs.certificate_metadata.splitlines())
-            ),
-        },
-        {
-            "SPDXID": VENDOR_SBAT_SPDX_ID,
-            "name": "data/sbat.omarchy.csv",
-            "versionInfo": "1",
-            "downloadLocation": "NOASSERTION",
-            "filesAnalyzed": False,
-            "supplier": "Organization: Omacom Foundation",
-            "checksums": [
-                {
-                    "algorithm": "SHA256",
-                    "checksumValue": sha256_bytes(sbom_inputs.sbat_csv_bytes),
-                }
-            ],
-            "comment": "; ".join(sbom_inputs.vendor_sbat_lines),
-        },
-    ]
-
-
-def _build_toolchain_entries(
-    debian_snapshot: str, toolchain_lines: list[str]
-) -> tuple[list[dict], list[dict]]:
-    """Build SPDX package entries and relationships for locked Debian packages."""
-    packages: list[dict] = []
-    relationships: list[dict] = []
-    snapshot_url = f"http://snapshot.debian.org/archive/debian/{debian_snapshot}/"
-    for lock_entry in toolchain_lines:
-        package_and_arch, package_version = lock_entry.split("=", 1)
-        package_name, package_arch = package_and_arch.split(":", 1)
-        package_spdx_id = spdx_id("DebPkg", f"{package_name}-{package_arch}")
-        packages.append(
-            {
-                "SPDXID": package_spdx_id,
-                "name": package_name,
-                "versionInfo": package_version,
-                "downloadLocation": snapshot_url,
-                "filesAnalyzed": False,
-                "supplier": "Organization: Debian Project",
-                "externalRefs": [
-                    {
-                        "referenceCategory": "PACKAGE-MANAGER",
-                        "referenceType": "purl",
-                        "referenceLocator": (
-                            f"pkg:deb/debian/{package_name}@{package_version}"
-                            f"?arch={package_arch}"
-                        ),
-                    }
-                ],
-            }
-        )
-        relationships.append(
-            {
-                "spdxElementId": BASE_IMAGE_SPDX_ID,
-                "relationshipType": "CONTAINS",
-                "relatedSpdxElement": package_spdx_id,
-            }
-        )
-    return packages, relationships
-
-
-def _build_artifact_entries(
-    shim_version: str, artifact_records: list[dict]
-) -> tuple[list[dict], list[dict]]:
-    """Build SPDX package entries and relationships for built artifacts."""
-    packages: list[dict] = []
-    relationships: list[dict] = []
-    for artifact_record in artifact_records:
-        artifact_spdx_id = spdx_id("Artifact", artifact_record["name"])
-        comment_parts = [
-            f"arch={artifact_record['arch']}",
-            f"role={artifact_record['role']}",
-            f"size={artifact_record['size']}",
-        ]
-        if "authenticode_sha256" in artifact_record:
-            comment_parts.extend(
-                [
-                    f"authenticode_sha256={artifact_record['authenticode_sha256']}",
-                    f"machine={artifact_record['machine']}",
-                    f"dll_characteristics={artifact_record['dll_characteristics']}",
-                    "sbat=" + " | ".join(artifact_record["sbat"]),
-                ]
-            )
-            if artifact_record.get("default_loader"):
-                comment_parts.append(
-                    f"default_loader={artifact_record['default_loader']}"
-                )
-        elif "content" in artifact_record:
-            comment_parts.append(f"ucs2le_content={artifact_record['content']}")
-
-        packages.append(
-            {
-                "SPDXID": artifact_spdx_id,
-                "name": artifact_record["name"],
-                "versionInfo": f"{shim_version}-omarchy1",
-                "downloadLocation": "NOASSERTION",
-                "filesAnalyzed": False,
-                "licenseConcluded": "BSD-2-Clause-Patent",
-                "licenseDeclared": "BSD-2-Clause-Patent",
-                "supplier": "Organization: Omacom Foundation",
-                "checksums": [
-                    {"algorithm": "SHA256", "checksumValue": artifact_record["sha256"]}
-                ],
-                "comment": "; ".join(comment_parts),
-            }
-        )
-        relationships.extend(
-            [
-                {
-                    "spdxElementId": "SPDXRef-DOCUMENT",
-                    "relationshipType": "DESCRIBES",
-                    "relatedSpdxElement": artifact_spdx_id,
-                },
-                {
-                    "spdxElementId": artifact_spdx_id,
-                    "relationshipType": "GENERATED_FROM",
-                    "relatedSpdxElement": SHIM_SOURCE_SPDX_ID,
-                },
-                {
-                    "spdxElementId": BASE_IMAGE_SPDX_ID,
-                    "relationshipType": "BUILD_TOOL_OF",
-                    "relatedSpdxElement": artifact_spdx_id,
-                },
-            ]
-        )
-        if artifact_record["role"] in ("shim", "mokmanager", "fallback"):
-            relationships.append(
-                {
-                    "spdxElementId": artifact_spdx_id,
-                    "relationshipType": "CONTAINS",
-                    "relatedSpdxElement": VENDOR_SBAT_SPDX_ID,
-                }
-            )
-        if artifact_record["role"] == "shim":
-            relationships.append(
-                {
-                    "spdxElementId": artifact_spdx_id,
-                    "relationshipType": "CONTAINS",
-                    "relatedSpdxElement": VENDOR_CERT_SPDX_ID,
-                }
-            )
-    return packages, relationships
-
-
-def build_sbom_document(
-    cli_args: argparse.Namespace,
-    artifact_records: list[dict],
-    sbom_inputs: SbomInputs,
-    source_date_epoch: int,
-) -> dict:
-    """Assemble the deterministic SPDX 2.3 JSON document."""
-    created_timestamp = datetime.fromtimestamp(
-        source_date_epoch, tz=timezone.utc
-    ).strftime("%Y-%m-%dT%H:%M:%SZ")
-    packages = _build_input_packages(cli_args, sbom_inputs)
-    toolchain_packages, toolchain_relationships = _build_toolchain_entries(
-        cli_args.debian_snapshot, sbom_inputs.toolchain_lines
-    )
-    artifact_packages, artifact_relationships = _build_artifact_entries(
-        cli_args.shim_version, artifact_records
-    )
-    packages.extend(toolchain_packages)
-    packages.extend(artifact_packages)
-    relationships = toolchain_relationships + artifact_relationships
-
-    document_namespace = (
-        f"https://omarchy.org/spdx/shim-{cli_args.shim_version}"
-        f"-omarchy-{cli_args.debian_snapshot}"
-    )
-    return {
-        "spdxVersion": "SPDX-2.3",
-        "dataLicense": "CC0-1.0",
-        "SPDXID": "SPDXRef-DOCUMENT",
-        "name": f"omarchy-shim-{cli_args.shim_version}-x86_64-aarch64",
-        "documentNamespace": document_namespace,
-        "creationInfo": {
-            "created": created_timestamp,
-            "creators": [
-                "Organization: Omacom Foundation",
-                "Tool: omarchy-shim-verify-and-sbom-1.0",
-            ],
-            "licenseListVersion": "3.25",
-        },
-        "comment": (
-            f"Deterministic build BOM for Omarchy shim {cli_args.shim_version} "
-            "(x86_64 and aarch64). "
-            "Flags: POST_PROCESS_PE_FLAGS='-n -x', "
-            f"SBAT_AUTOMATIC_DATE={cli_args.sbat_automatic_date}, "
-            "ENABLE_CODESIGN_EKU=off, OSLABEL=Omarchy, "
-            f"SOURCE_DATE_EPOCH={source_date_epoch}."
-        ),
-        "packages": packages,
-        "relationships": relationships,
+        "content": expected_line,
     }
 
 
@@ -806,24 +713,35 @@ def _inspect_vendor_cert(vendor_cert_path: Path) -> str:
     ).strip()
 
 
+def _load_expected_sbat(sbat_csv_path: Path) -> tuple[bytes, bytes, list[str]]:
+    """Validate sbat.omarchy.csv (LF-only, no blank lines) and build expected bytes."""
+    sbat_csv_bytes = sbat_csv_path.read_bytes()
+    if b"\r" in sbat_csv_bytes:
+        _fail_verification(f"CRLF detected in {sbat_csv_path}")
+    if not sbat_csv_bytes.endswith(b"\n"):
+        _fail_verification(f"missing trailing LF in {sbat_csv_path}")
+    vendor_sbat_lines = sbat_csv_bytes[:-1].decode("utf-8").split("\n")
+    if not vendor_sbat_lines or any(not line.strip() for line in vendor_sbat_lines):
+        _fail_verification(f"blank line detected in {sbat_csv_path}")
+    expected_sbat_bytes = (
+        "\n".join(EXPECTED_SBAT_HEADER + vendor_sbat_lines) + "\n"
+    ).encode("utf-8")
+    return sbat_csv_bytes, expected_sbat_bytes, vendor_sbat_lines
+
+
 def verify_and_build_sbom(cli_args: argparse.Namespace) -> Path:
     """Verify all built shim artifacts and write sbom.spdx.json to output_dir."""
     output_dir = Path(cli_args.out_dir)
     vendor_cert_path = Path(cli_args.vendor_cert)
-    sbat_csv_path = Path(cli_args.sbat_csv)
-
     vendor_cert_der = vendor_cert_path.read_bytes()
-    sbat_csv_bytes = sbat_csv_path.read_bytes()
-    if b"\r" in sbat_csv_bytes:
-        _fail_verification(f"CRLF detected in {sbat_csv_path}")
-    vendor_sbat_lines = [
-        line for line in sbat_csv_bytes.decode("utf-8").splitlines() if line.strip()
-    ]
+    sbat_csv_bytes, expected_sbat_bytes, vendor_sbat_lines = _load_expected_sbat(
+        Path(cli_args.sbat_csv)
+    )
     verification_context = VerificationContext(
         output_dir=output_dir,
         vendor_cert_name=vendor_cert_path.name,
         vendor_cert_der=vendor_cert_der,
-        expected_sbat=EXPECTED_SBAT_HEADER + vendor_sbat_lines,
+        expected_sbat_bytes=expected_sbat_bytes,
         expected_sbatlevel=Path(cli_args.sbatlevel_expected).read_text(
             encoding="utf-8"
         ),
@@ -841,23 +759,24 @@ def verify_and_build_sbom(cli_args: argparse.Namespace) -> Path:
         for csv_name, architecture, expected_line in CSV_ARTIFACTS
     )
 
-    toolchain_lines = [
-        line.strip()
-        for line in Path(cli_args.toolchain_lock)
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line.strip()
-    ]
+    toolchain_lock_bytes = Path(cli_args.toolchain_lock).read_bytes()
     sbom_inputs = SbomInputs(
         vendor_cert_der=vendor_cert_der,
         certificate_metadata=_inspect_vendor_cert(vendor_cert_path),
         sbat_csv_bytes=sbat_csv_bytes,
         vendor_sbat_lines=vendor_sbat_lines,
-        toolchain_lines=toolchain_lines,
+        toolchain_lines=[
+            line.strip()
+            for line in toolchain_lock_bytes.decode("utf-8").splitlines()
+            if line.strip()
+        ],
+        toolchain_lock_sha256=sha256_bytes(toolchain_lock_bytes),
     )
-    source_date_epoch = int(os.environ.get("SOURCE_DATE_EPOCH", "1795522430"))
     sbom_document = build_sbom_document(
-        cli_args, artifact_records, sbom_inputs, source_date_epoch
+        cli_args,
+        artifact_records,
+        sbom_inputs,
+        int(os.environ.get("SOURCE_DATE_EPOCH", "1795522430")),
     )
 
     sbom_path = output_dir / "sbom.spdx.json"
@@ -876,20 +795,23 @@ def verify_and_build_sbom(cli_args: argparse.Namespace) -> Path:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for verification and SBOM generation."""
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out-dir", required=True)
-    parser.add_argument("--vendor-cert", required=True)
-    parser.add_argument("--sbat-csv", required=True)
-    parser.add_argument("--sbatlevel-expected", required=True)
-    parser.add_argument("--toolchain-lock", required=True)
-    parser.add_argument("--base-image-ref", required=True)
-    parser.add_argument("--base-image-digest", required=True)
-    parser.add_argument("--debian-snapshot", required=True)
-    parser.add_argument("--shim-version", required=True)
-    parser.add_argument("--shim-sha256", required=True)
-    parser.add_argument("--shim-sha512", required=True)
-    parser.add_argument("--shim-pgp-fpr", required=True)
-    parser.add_argument("--shim-pgp-subkey", required=True)
-    parser.add_argument("--sbat-automatic-date", required=True)
+    for flag in (
+        "--out-dir",
+        "--vendor-cert",
+        "--sbat-csv",
+        "--sbatlevel-expected",
+        "--toolchain-lock",
+        "--base-image-ref",
+        "--base-image-digest",
+        "--debian-snapshot",
+        "--shim-version",
+        "--shim-sha256",
+        "--shim-sha512",
+        "--shim-pgp-fpr",
+        "--shim-pgp-subkey",
+        "--sbat-automatic-date",
+    ):
+        parser.add_argument(flag, required=True)
     return parser.parse_args(argv)
 
 
