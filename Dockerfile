@@ -35,6 +35,7 @@ ARG DEBIAN_SNAPSHOT=20261124T000000Z
 # into the digest-pinned base image; every installed package version is locked into
 # /out/toolchain.lock and verified against the committed toolchain.lock in verify.
 RUN set -eu \
+ && printf '=== [%s] Installing frozen Debian toolchain ===\n' "$(date -R)" \
  && rm -f /etc/apt/sources.list.d/* \
  && printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/%s trixie main\n' \
       "${DEBIAN_SNAPSHOT}" > /etc/apt/sources.list \
@@ -89,6 +90,7 @@ ARG SBATLEVEL_SHA256=6043ad60f0b689bbb1cc387a0f12fef9346961b86dddfe1d454dbc9c5ee
 ARG VERIFY_SCRIPT_SHA256=fcb0e22fedc35acd64c415832531bf146583da9bfe4217575852fcdf8e9876ed
 
 RUN set -eu \
+ && printf '=== [%s] Verifying inputs and fetching shim %s ===\n' "$(date -R)" "${SHIM_VERSION}" \
  && printf '%s  %s\n' \
       "${PJONES_ASC_SHA256}" pjones.asc \
       "${VENDOR_CERT_SHA256}" omarchy-root.der \
@@ -115,6 +117,7 @@ RUN set -eu \
 # POST_PROCESS_PE_FLAGS="-n -x" sets NX_COMPAT and fails closed on NX violations.
 # ENABLE_CODESIGN_EKU is intentionally left unset (upstream default).
 RUN set -eu \
+ && printf '=== [%s] Building shim %s (x86_64) ===\n' "$(date -R)" "${SHIM_VERSION}" \
  && cd /build/shim-x86_64 \
  && make -j1 ARCH=x86_64 \
       VENDOR_CERT_FILE=/build/omarchy-root.der \
@@ -126,6 +129,7 @@ RUN set -eu \
  && cp shimx64.efi mmx64.efi fbx64.efi BOOTX64.CSV /out/
 
 RUN set -eu \
+ && printf '=== [%s] Building shim %s (aarch64) ===\n' "$(date -R)" "${SHIM_VERSION}" \
  && cd /build/shim-aarch64 \
  && make -j1 ARCH=aarch64 CROSS_COMPILE=aarch64-linux-gnu- \
       VENDOR_CERT_FILE=/build/omarchy-root.der \
@@ -138,7 +142,9 @@ RUN set -eu \
 
 # Fail-closed verification of PE headers, NX_COMPAT, no W+X sections, .sbat,
 # .sbatlevel, .vendor_cert, DEFAULT_LOADER, BOOTX64.CSV, and BOOTAA64.CSV, plus deterministic SPDX 2.3 SBOM.
-RUN python3 /build/verify_and_sbom.py \
+RUN set -eu \
+ && printf '=== [%s] Running PE/SBAT verification and SBOM generation ===\n' "$(date -R)" \
+ && python3 /build/verify_and_sbom.py \
       --out-dir /out \
       --vendor-cert /build/omarchy-root.der \
       --sbat-csv /build/sbat.omarchy.csv \
@@ -163,6 +169,7 @@ COPY SHA256SUMS toolchain.lock sbom.spdx.json \
      shimaa64.efi mmaa64.efi fbaa64.efi BOOTAA64.CSV \
      /build/submitted/
 RUN set -eu \
+ && printf '=== [%s] Verifying reproducibility against submitted artifacts ===\n' "$(date -R)" \
  && echo "=== Submitted artifact SHA-256 checksums ===" \
  && (cd /build/submitted && sha256sum \
       shimx64.efi mmx64.efi fbx64.efi BOOTX64.CSV \
@@ -183,4 +190,4 @@ RUN set -eu \
  && for f in shimx64.efi mmx64.efi fbx64.efi BOOTX64.CSV shimaa64.efi mmaa64.efi fbaa64.efi BOOTAA64.CSV; do \
       cmp "/build/submitted/${f}" "/out/${f}"; \
     done \
- && echo "=== ALL CHECKS PASSED: bit-for-bit reproducible ==="
+ && printf '=== [%s] ALL CHECKS PASSED: bit-for-bit reproducible ===\n' "$(date -R)"
