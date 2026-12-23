@@ -224,7 +224,7 @@ Hashes for the four unsigned companion binaries (`mmx64.efi`, `fbx64.efi`, `mmaa
 *******************************************************************************
 ### How do you manage and protect the keys used in your shim?
 *******************************************************************************
-The root CA key (RSA-4096) was generated inside a YubiHSM 2 FIPS (FIPS 140-3 Level 3) at an offline ceremony. The HSM stays offline in a safe. Its authentication key and backup wrap key are derived from a 2-of-3 Shamir secret split among three named custodians. Each share is encrypted to that custodian's FIPS hardware token, which requires a PIN and physical touch. The root signs only our Boot signing certificates.
+The root CA key (RSA-4096) was generated inside a YubiHSM 2 FIPS (FIPS 140-3 Level 3) at an offline ceremony. The HSM stays offline in a safe. Its authentication key and backup wrap key are derived from a 2-of-3 Shamir secret split among three named custodians: Krzysztof Wilczyński, David Heinemeier Hansson, and Emir Beganovic. Each share is encrypted to that custodian's FIPS hardware token, which requires a PIN and physical touch. The root signs only our Boot signing certificates.
 
 The Boot signing key (`O=Omacom Foundation, CN=Omarchy Secure Boot Signing 1`, RSA-4096, valid 2026-11-24 to 2029-11-24, Code Signing EKU) was generated inside Google Cloud HSM (FIPS 140-2 Level 3) and cannot be exported. Only one service identity can sign with it, and every signature is logged.
 
