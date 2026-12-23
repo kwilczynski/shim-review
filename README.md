@@ -93,7 +93,7 @@ End-to-end testing was performed under QEMU OVMF (`OVMF_CODE_4M.secboot.strictnx
 
 - Full boot chain (shim -> systemd-boot 262.2-1 -> signed `linux-omarchy` 7.3.8-1 on x86_64 and `linux-omarchy-efi-signed` 7.3-27 / 7.3.8-23 on aarch64) reached userspace on both x86_64 and aarch64 with `SecureBoot=1`, `lockdown=[integrity]`, `tainted=0`, and `SbatLevelRT=sbat,1,2025051000`.
 - Negative tests on both architectures confirmed `Security Policy Violation` rejection of unsigned systemd-boot, kernels signed by an untrusted key, and 1-byte tampered Omarchy-signed kernels.
-- Wiped-NVRAM recovery via `fbx64.efi` / `fbaa64.efi` and `BOOT{X64,AA64}.CSV` recreated `Boot0002 "Omarchy"` (`\EFI\omarchy\shim{x64,aa64}.efi`) and booted cleanly to `SecureBoot=1`, `lockdown=[integrity]`, `tainted=0` on both architectures.
+- Wiped-NVRAM recovery via `fbx64.efi` / `fbaa64.efi` and `BOOTX64.CSV` / `BOOTAA64.CSV` recreated `Boot0002 "Omarchy"` (`\EFI\omarchy\shimx64.efi` on x86_64, `\EFI\omarchy\shimaa64.efi` on aarch64) and booted cleanly to `SecureBoot=1`, `lockdown=[integrity]`, `tainted=0` on both architectures.
 - `mmx64.efi`, `mmaa64.efi`, and live HSM-signed `fwupdx64.efi.signed` / `fwupdaa64.efi.signed` (`fwupd-efi` 1.9-1) verified against embedded `omarchy-root.der` / test `db` and launched cleanly under strict NX enforcement with zero page-fault/synchronous exceptions.
 
 `[TBD: complete bare-metal hardware NX smoke tests on x86_64 (Dell XPS 14) and aarch64 Snapdragon hardware before tagging.]`
@@ -195,7 +195,7 @@ podman build --no-cache -t omarchy-shim .
 *******************************************************************************
 ### Which files in this repo are the logs for your build?
 *******************************************************************************
-`build.log` contains the full `docker build --no-cache --progress=plain` output, covering frozen package installation, toolchain versions (`gcc 14.2.0`, `binutils 2.44`), input and tarball hash/PGP verification, compilation of all six EFI binaries plus `BOOT{X64,AA64}.CSV`, `post-process-pe`, fail-closed PE/SBAT/cert checks, deterministic SPDX 2.3 SBOM generation, explicit SHA-256 listings, and byte-for-byte reproducibility verification.
+`build.log` contains the full `docker build --no-cache --progress=plain` output, covering frozen package installation, toolchain versions (`gcc 14.2.0`, `binutils 2.44`), input and tarball hash/PGP verification, compilation of all six EFI binaries plus `BOOTX64.CSV` and `BOOTAA64.CSV`, `post-process-pe`, fail-closed PE/SBAT/cert checks, deterministic SPDX 2.3 SBOM generation, explicit SHA-256 listings, and byte-for-byte reproducibility verification.
 
 *******************************************************************************
 ### What changes were made in the distro's secure boot chain since your SHIM was last signed?
@@ -219,7 +219,7 @@ a7d4bcb81421b2356cbea243fdc4664c96187adc9262fd05e7c9bbb1d903cd96  shimx64.efi
 95ba7986c502eb998186066e37955256881e6d1111eba27aa80535998d3d3658  shimaa64.efi
 ```
 
-Hashes for the four unsigned companion binaries (`mmx64.efi`, `fbx64.efi`, `mmaa64.efi`, `fbaa64.efi`), fallback CSVs (`BOOTX64.CSV`, `BOOTAA64.CSV`), `toolchain.lock`, and `sbom.spdx.json` are in `SHA256SUMS`; deployed copies of `mm*.efi` and `fb*.efi` are signed with Omarchy's Boot signing key before distribution.
+Hashes for the four unsigned companion binaries (`mmx64.efi`, `fbx64.efi`, `mmaa64.efi`, `fbaa64.efi`), fallback CSVs (`BOOTX64.CSV`, `BOOTAA64.CSV`), `toolchain.lock`, and `sbom.spdx.json` are in `SHA256SUMS`; deployed copies of those four companion binaries are signed with Omarchy's Boot signing key before distribution.
 
 *******************************************************************************
 ### How do you manage and protect the keys used in your shim?
