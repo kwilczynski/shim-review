@@ -13,7 +13,9 @@
 # Single-arch linux/amd64 digest of debian:trixie (2026-11-23) with a fully
 # qualified registry name so Docker, Podman, and arm64 hosts get the exact same toolchain.
 ARG BUILD_PLATFORM=linux/amd64
-FROM --platform=${BUILD_PLATFORM} docker.io/library/debian:trixie@sha256:1c2fd3096624441883bc13fd646c376664b3ee8a990fde0f6246e567349512e9 AS build
+ARG BASE_IMAGE=docker.io/library/debian:trixie
+ARG BASE_IMAGE_DIGEST=sha256:1c2fd3096624441883bc13fd646c376664b3ee8a990fde0f6246e567349512e9
+FROM --platform=${BUILD_PLATFORM} ${BASE_IMAGE}@${BASE_IMAGE_DIGEST} AS build
 
 # Deterministic environment: Root CA notBefore (2026-11-24T12:13:50Z).
 # Setting SOURCE_DATE_EPOCH also forces UNAME=buildhost in shim's Makefile.
@@ -24,8 +26,8 @@ ENV SOURCE_DATE_EPOCH=1795522430 \
     PYTHONFAULTHANDLER=1 \
     PYTHONUNBUFFERED=1
 
-ARG BASE_IMAGE_REF=docker.io/library/debian:trixie@sha256:1c2fd3096624441883bc13fd646c376664b3ee8a990fde0f6246e567349512e9
-ARG BASE_IMAGE_DIGEST=sha256:1c2fd3096624441883bc13fd646c376664b3ee8a990fde0f6246e567349512e9
+ARG BASE_IMAGE
+ARG BASE_IMAGE_DIGEST
 ARG DEBIAN_SNAPSHOT=20261124T000000Z
 
 # Install frozen toolchain from snapshot.debian.org with APT signature enforcement.
@@ -142,7 +144,7 @@ RUN python3 /build/verify-and-sbom.py \
       --sbat-csv /build/sbat.omarchy.csv \
       --sbatlevel-expected /build/sbatlevel.expected.txt \
       --toolchain-lock /out/toolchain.lock \
-      --base-image-ref "${BASE_IMAGE_REF}" \
+      --base-image-ref "${BASE_IMAGE}@${BASE_IMAGE_DIGEST}" \
       --base-image-digest "${BASE_IMAGE_DIGEST}" \
       --debian-snapshot "${DEBIAN_SNAPSHOT}" \
       --shim-version "${SHIM_VERSION}" \
