@@ -181,6 +181,6 @@ RUN set -eu \
  && diff -u /build/submitted/toolchain.lock /out/toolchain.lock \
  && diff -u /build/submitted/sbom.spdx.json /out/sbom.spdx.json \
  && for f in shimx64.efi mmx64.efi fbx64.efi BOOTX64.CSV shimaa64.efi mmaa64.efi fbaa64.efi BOOTAA64.CSV; do \
-      cmp "/build/submitted/$f" "/out/$f"; \
+      cmp "/build/submitted/${f}" "/out/${f}"; \
     done \
  && echo "=== ALL CHECKS PASSED: bit-for-bit reproducible ==="
