@@ -71,7 +71,7 @@ COPY pjones.asc \
      omarchy-root.der \
      data/sbat.omarchy.csv \
      sbatlevel.expected.txt \
-     scripts/verify-and-sbom.py \
+     scripts/verify_and_sbom.py \
      ./
 
 ARG SHIM_VERSION=16.1
@@ -86,7 +86,7 @@ ARG PJONES_ASC_SHA256=10e5c80541b2af223f314510963e2e28fb3add5e3b188e68c7e17b7181
 ARG VENDOR_CERT_SHA256=b9b3aef73dd1b80336f2ecd768a96d7697decbc1e22e23c6f9311c069c997307
 ARG SBAT_CSV_SHA256=d5476f20fdd983a6f780a955c59b6bce3e914825bf27bfaa6a42ac54261d2197
 ARG SBATLEVEL_SHA256=6043ad60f0b689bbb1cc387a0f12fef9346961b86dddfe1d454dbc9c5ee1072f
-ARG VERIFY_SCRIPT_SHA256=90c91a0cc78980d7ba360bd5d69519e1a0ec69e07e0870f9ce9641147f65080e
+ARG VERIFY_SCRIPT_SHA256=fcb0e22fedc35acd64c415832531bf146583da9bfe4217575852fcdf8e9876ed
 
 RUN set -eu \
  && printf '%s  %s\n' \
@@ -94,7 +94,7 @@ RUN set -eu \
       "${VENDOR_CERT_SHA256}" omarchy-root.der \
       "${SBAT_CSV_SHA256}" sbat.omarchy.csv \
       "${SBATLEVEL_SHA256}" sbatlevel.expected.txt \
-      "${VERIFY_SCRIPT_SHA256}" verify-and-sbom.py \
+      "${VERIFY_SCRIPT_SHA256}" verify_and_sbom.py \
     | sha256sum -c - \
  && curl -fsSL --retry 5 --retry-all-errors \
       -O "https://github.com/rhboot/shim/releases/download/${SHIM_VERSION}/shim-${SHIM_VERSION}.tar.bz2" \
@@ -138,7 +138,7 @@ RUN set -eu \
 
 # Fail-closed verification of PE headers, NX_COMPAT, no W+X sections, .sbat,
 # .sbatlevel, .vendor_cert, DEFAULT_LOADER, BOOTX64.CSV, and BOOTAA64.CSV, plus deterministic SPDX 2.3 SBOM.
-RUN python3 /build/verify-and-sbom.py \
+RUN python3 /build/verify_and_sbom.py \
       --out-dir /out \
       --vendor-cert /build/omarchy-root.der \
       --sbat-csv /build/sbat.omarchy.csv \

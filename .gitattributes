@@ -9,6 +9,7 @@ data/*.csv text eol=lf
 sbatlevel.expected.txt text eol=lf
 sbom.spdx.json text eol=lf
 scripts/*.py text eol=lf
+tests/*.py text eol=lf
 toolchain.lock text eol=lf
 
 *.der binary
