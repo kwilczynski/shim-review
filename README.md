@@ -32,8 +32,8 @@ Omarchy (https://omarchy.org), a desktop Linux distribution based on Arch Linux 
 *******************************************************************************
 Omarchy is installed on retail x86_64 and aarch64 systems from multiple hardware vendors that ship with UEFI Secure Boot enabled
 and trust the Microsoft UEFI CA 2023. A Microsoft-signed shim lets users boot both the live ISO and the installed system with
-Secure Boot enabled, without disabling Secure Boot (which can trigger BitLocker recovery on Windows dual-boot systems) or enrolling
-custom keys on each machine.
+Secure Boot enabled, without disabling Secure Boot (which can trigger BitLocker recovery on Windows dual-boot systems) or
+enrolling custom keys on each machine.
 
 *******************************************************************************
 ### Why are you unable to reuse shim from another distro that is already signed?
@@ -428,8 +428,8 @@ table upgrades.
 *******************************************************************************
 ### How do the launched components prevent execution of unauthenticated code?
 *******************************************************************************
-UEFI firmware verifies shim against Microsoft UEFI CA 2023. Shim verifies `systemd-boot` and `fwupd-efi` against `omarchy-root.der`
-with SBAT checks (alongside UEFI `db` and MOK).
+UEFI firmware verifies shim against Microsoft UEFI CA 2023. Shim verifies `systemd-boot` and `fwupd-efi` against
+`omarchy-root.der` with SBAT checks (alongside UEFI `db` and MOK).
 
 On x86_64, `systemd-boot` loads the signed `vmlinuz` EFI stub through shim's hooked `LoadImage()`. On aarch64, `systemd-boot`
 loads the signed `vmlinuz.efi.signed` outer image (`systemd-stub`) through shim's hooked `LoadImage()`, and `systemd-stub` then
