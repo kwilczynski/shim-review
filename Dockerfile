@@ -4,11 +4,10 @@
 #   docker build --no-cache --progress=plain -t omarchy-shim .
 #   podman build --no-cache -t omarchy-shim .
 #
-# Optional BuildKit OCI attestations (SBOM + SLSA provenance):
-#   docker buildx build --no-cache --sbom=true --provenance=mode=max --progress=plain .
-#
-# Cut fresh artifacts when updating shim, CA, or SBAT:
-#   docker build --no-cache --target artifacts --output type=local,dest=. .
+# Cut fresh artifacts into ./out when updating shim, CA, or SBAT, then refresh SHA256SUMS:
+#   docker build --no-cache --target artifacts --output type=local,dest=out .
+#   (cd out && sha256sum shimx64.efi mmx64.efi fbx64.efi BOOTX64.CSV \
+#     shimaa64.efi mmaa64.efi fbaa64.efi BOOTAA64.CSV toolchain.lock sbom.spdx.json > SHA256SUMS)
 #
 # Single-arch linux/amd64 digest of debian:trixie (2026-11-23) with a fully
 # qualified registry name so Docker, Podman, and arm64 hosts get the exact same toolchain.
@@ -72,8 +71,10 @@ COPY pjones.asc \
      omarchy-root.der \
      data/sbat.omarchy.csv \
      sbatlevel.expected.txt \
-     scripts/verify_and_sbom.py \
      ./
+COPY scripts/verify_and_sbom.py \
+     scripts/sbom_builder.py \
+     ./scripts/
 
 ARG SHIM_VERSION=16.1
 ARG SHIM_SHA256=46319cd228d8f2c06c744241c0f342412329a7c630436fce7f82cf6936b1d603
@@ -87,7 +88,8 @@ ARG PJONES_ASC_SHA256=10e5c80541b2af223f314510963e2e28fb3add5e3b188e68c7e17b7181
 ARG VENDOR_CERT_SHA256=b9b3aef73dd1b80336f2ecd768a96d7697decbc1e22e23c6f9311c069c997307
 ARG SBAT_CSV_SHA256=d5476f20fdd983a6f780a955c59b6bce3e914825bf27bfaa6a42ac54261d2197
 ARG SBATLEVEL_SHA256=6043ad60f0b689bbb1cc387a0f12fef9346961b86dddfe1d454dbc9c5ee1072f
-ARG VERIFY_SCRIPT_SHA256=fcb0e22fedc35acd64c415832531bf146583da9bfe4217575852fcdf8e9876ed
+ARG VERIFY_SCRIPT_SHA256=f61f09cb6580dcb6c53342d792e6fdb241b4d5a3580306744ca065124d35d829
+ARG SBOM_BUILDER_SHA256=b907458382265e605e350815016e83527776fb85297b566c5fc457f90dcc110a
 
 RUN set -eu \
  && printf '=== [%s] Verifying inputs and fetching shim %s ===\n' "$(date -R)" "${SHIM_VERSION}" \
@@ -96,7 +98,8 @@ RUN set -eu \
       "${VENDOR_CERT_SHA256}" omarchy-root.der \
       "${SBAT_CSV_SHA256}" sbat.omarchy.csv \
       "${SBATLEVEL_SHA256}" sbatlevel.expected.txt \
-      "${VERIFY_SCRIPT_SHA256}" verify_and_sbom.py \
+      "${VERIFY_SCRIPT_SHA256}" scripts/verify_and_sbom.py \
+      "${SBOM_BUILDER_SHA256}" scripts/sbom_builder.py \
     | sha256sum -c - \
  && curl -fsSL --retry 5 --retry-all-errors \
       -O "https://github.com/rhboot/shim/releases/download/${SHIM_VERSION}/shim-${SHIM_VERSION}.tar.bz2" \
@@ -144,7 +147,7 @@ RUN set -eu \
 # .sbatlevel, .vendor_cert, DEFAULT_LOADER, BOOTX64.CSV, and BOOTAA64.CSV, plus deterministic SPDX 2.3 SBOM.
 RUN set -eu \
  && printf '=== [%s] Running PE/SBAT verification and SBOM generation ===\n' "$(date -R)" \
- && python3 /build/verify_and_sbom.py \
+ && python3 -m scripts.verify_and_sbom \
       --out-dir /out \
       --vendor-cert /build/omarchy-root.der \
       --sbat-csv /build/sbat.omarchy.csv \
@@ -180,14 +183,22 @@ RUN set -eu \
       shimx64.efi mmx64.efi fbx64.efi BOOTX64.CSV \
       shimaa64.efi mmaa64.efi fbaa64.efi BOOTAA64.CSV \
       toolchain.lock sbom.spdx.json) \
- && echo "=== Verifying SHA256SUMS (submitted) ===" \
- && (cd /build/submitted && sha256sum -c SHA256SUMS) \
- && echo "=== Verifying SHA256SUMS (newly built) ===" \
- && (cd /out && sha256sum -c /build/submitted/SHA256SUMS) \
+ && echo "=== Verifying SHA256SUMS covers all 10 expected artifacts ===" \
+ && printf '%s\n' \
+      BOOTAA64.CSV BOOTX64.CSV fbaa64.efi fbx64.efi mmaa64.efi mmx64.efi \
+      sbom.spdx.json shimaa64.efi shimx64.efi toolchain.lock \
+    > /tmp/expected-manifest.txt \
+ && awk '{print $2}' /build/submitted/SHA256SUMS | LC_ALL=C sort \
+    | diff -u /tmp/expected-manifest.txt - \
+ && rm -f /tmp/expected-manifest.txt \
  && echo "=== Verifying exact byte-for-byte identity (binaries, CSVs, toolchain.lock, SBOM) ===" \
  && diff -u /build/submitted/toolchain.lock /out/toolchain.lock \
  && diff -u /build/submitted/sbom.spdx.json /out/sbom.spdx.json \
  && for f in shimx64.efi mmx64.efi fbx64.efi BOOTX64.CSV shimaa64.efi mmaa64.efi fbaa64.efi BOOTAA64.CSV; do \
-      cmp "/build/submitted/${f}" "/out/${f}"; \
+      cmp "/build/submitted/${f}" "/out/${f}" || exit 1; \
     done \
+ && echo "=== Verifying SHA256SUMS (submitted) ===" \
+ && (cd /build/submitted && sha256sum -c SHA256SUMS) \
+ && echo "=== Verifying SHA256SUMS (newly built) ===" \
+ && (cd /out && sha256sum -c /build/submitted/SHA256SUMS) \
  && printf '=== [%s] ALL CHECKS PASSED: bit-for-bit reproducible ===\n' "$(date -R)"
