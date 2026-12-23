@@ -101,7 +101,7 @@ RUN set -eu \
  && cp sbat.omarchy.csv shim-aarch64/data/
 
 # Serial make (-j1) avoids upstream shim 16.1 gnu-efi parallel build races (#643/#699).
-# DEFAULT_LOADER resolves relative to shim's ESP directory to systemd-boot{x64,aa64}.efi.
+# DEFAULT_LOADER resolves relative to shim's ESP directory to systemd-bootx64.efi or systemd-bootaa64.efi.
 # POST_PROCESS_PE_FLAGS="-n -x" sets NX_COMPAT and fails closed on NX violations.
 # ENABLE_CODESIGN_EKU is intentionally left unset (upstream default).
 RUN set -eu \
@@ -127,7 +127,7 @@ RUN set -eu \
  && cp shimaa64.efi mmaa64.efi fbaa64.efi BOOTAA64.CSV /out/
 
 # Fail-closed verification of PE headers, NX_COMPAT, no W+X sections, .sbat,
-# .sbatlevel, .vendor_cert, DEFAULT_LOADER, BOOT*.CSV, plus deterministic SPDX 2.3 SBOM.
+# .sbatlevel, .vendor_cert, DEFAULT_LOADER, BOOTX64.CSV, and BOOTAA64.CSV, plus deterministic SPDX 2.3 SBOM.
 RUN python3 /build/verify-and-sbom.py \
       --out-dir /out \
       --vendor-cert /build/omarchy-root.der \
