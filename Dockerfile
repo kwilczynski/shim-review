@@ -58,7 +58,7 @@ RUN set -eu \
       bzip2 ca-certificates curl dos2unix gpg gpgv python3 \
  && rm -rf /var/lib/apt/lists/* \
  && mkdir -p /out \
- && dpkg-query -W -f='${Package}:${Architecture}=${Version}\n' | LC_ALL=C sort > /out/toolchain.lock \
+ && dpkg-query -W -f='${Package}:${Architecture}=${Version}\n' | sort > /out/toolchain.lock \
  && echo "=== Toolchain versions ===" \
  && gcc --version | head -n 1 \
  && ld --version | head -n 1 \
@@ -188,7 +188,7 @@ RUN set -eu \
       BOOTAA64.CSV BOOTX64.CSV fbaa64.efi fbx64.efi mmaa64.efi mmx64.efi \
       sbom.spdx.json shimaa64.efi shimx64.efi toolchain.lock \
     > /tmp/expected-manifest.txt \
- && awk '{print $2}' /build/submitted/SHA256SUMS | LC_ALL=C sort \
+ && awk '{print $2}' /build/submitted/SHA256SUMS | sort \
     | diff -u /tmp/expected-manifest.txt - \
  && rm -f /tmp/expected-manifest.txt \
  && echo "=== Verifying exact byte-for-byte identity (binaries, CSVs, toolchain.lock, SBOM) ===" \
