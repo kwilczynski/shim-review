@@ -3,7 +3,7 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "omarchy-shim-16.1-x86_64-aarch64",
-  "documentNamespace": "https://omarchy.org/spdx/shim-16.1-omarchy-20261124T000000Z",
+  "documentNamespace": "https://omarchy.org/spdx/shim-16.1-omarchy-20261124T000000Z-11f58c156972407d",
   "creationInfo": {
     "created": "2026-11-24T12:13:50Z",
     "creators": [
@@ -18,7 +18,7 @@
       "SPDXID": "SPDXRef-BaseImage-debian-trixie",
       "name": "debian:trixie",
       "versionInfo": "sha256:1c2fd3096624441883bc13fd646c376664b3ee8a990fde0f6246e567349512e9",
-      "downloadLocation": "docker.io/library/debian:trixie@sha256:1c2fd3096624441883bc13fd646c376664b3ee8a990fde0f6246e567349512e9",
+      "downloadLocation": "oci://docker.io/library/debian:trixie@sha256:1c2fd3096624441883bc13fd646c376664b3ee8a990fde0f6246e567349512e9",
       "filesAnalyzed": false,
       "supplier": "Organization: Debian Project",
       "checksums": [
@@ -31,10 +31,25 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:oci/debian@sha256:1c2fd3096624441883bc13fd646c376664b3ee8a990fde0f6246e567349512e9?repository_url=docker.io/library/debian&arch=amd64"
+          "referenceLocator": "pkg:oci/debian@sha256:1c2fd3096624441883bc13fd646c376664b3ee8a990fde0f6246e567349512e9?arch=amd64&repository_url=docker.io%2Flibrary%2Fdebian"
         }
       ],
-      "comment": "Frozen APT snapshot: 20261124T000000Z"
+      "comment": "Digest-pinned base OCI image (linux/amd64)."
+    },
+    {
+      "SPDXID": "SPDXRef-BuildEnv-debian-trixie",
+      "name": "omarchy-shim-build-env",
+      "versionInfo": "20261124T000000Z",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "supplier": "Organization: Omacom Foundation",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "08ba329014367713c13c7042351d7c6620c01bbe9b6f9116b0a966afeecb8db6"
+        }
+      ],
+      "comment": "Container build environment derived from debian:trixie with frozen APT snapshot 20261124T000000Z locked in toolchain.lock."
     },
     {
       "SPDXID": "SPDXRef-Source-shim",
@@ -42,9 +57,9 @@
       "versionInfo": "16.1",
       "downloadLocation": "https://github.com/rhboot/shim/releases/download/16.1/shim-16.1.tar.bz2",
       "filesAnalyzed": false,
-      "licenseConcluded": "BSD-2-Clause-Patent",
-      "licenseDeclared": "BSD-2-Clause-Patent",
       "supplier": "Organization: rhboot",
+      "licenseConcluded": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
+      "licenseDeclared": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
       "checksums": [
         {
           "algorithm": "SHA256",
@@ -56,6 +71,28 @@
         }
       ],
       "comment": "PGP signature verified via gpgv against pjones.asc: subkey=02093E0D19DDE0F7DFFBB53C1FD3F540256A1372, primary=B00B48BC731AA8840FED9FB0EED266B70F4FEF10"
+    },
+    {
+      "SPDXID": "SPDXRef-Bundled-openssl",
+      "name": "openssl",
+      "versionInfo": "1.0.2k",
+      "downloadLocation": "https://github.com/rhboot/shim/releases/download/16.1/shim-16.1.tar.bz2",
+      "filesAnalyzed": false,
+      "supplier": "Organization: OpenSSL Project",
+      "licenseConcluded": "OpenSSL",
+      "licenseDeclared": "OpenSSL",
+      "comment": "Bundled under Cryptlib/OpenSSL in upstream shim-16.1.tar.bz2."
+    },
+    {
+      "SPDXID": "SPDXRef-Bundled-gnu-efi",
+      "name": "gnu-efi",
+      "versionInfo": "3.0.12",
+      "downloadLocation": "https://github.com/rhboot/shim/releases/download/16.1/shim-16.1.tar.bz2",
+      "filesAnalyzed": false,
+      "supplier": "Organization: gnu-efi",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "comment": "Bundled under gnu-efi/ in upstream shim-16.1.tar.bz2."
     },
     {
       "SPDXID": "SPDXRef-Input-omarchy-root-der",
@@ -113,7 +150,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/base-files@13.8+deb13u8?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/base-files@13.8%2Bdeb13u8?arch=amd64"
         }
       ]
     },
@@ -143,7 +180,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/bash@5.2.37-2+b10?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/bash@5.2.37-2%2Bb10?arch=amd64"
         }
       ]
     },
@@ -218,7 +255,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/bsdutils@1:2.41.5-0+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -263,7 +300,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/ca-certificates@20250419+deb13u1?arch=all"
+          "referenceLocator": "pkg:deb/debian/ca-certificates@20250419%2Bdeb13u1?arch=all"
         }
       ]
     },
@@ -338,7 +375,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/cpp-aarch64-linux-gnu@4:14.2.0-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/cpp-aarch64-linux-gnu@4%3A14.2.0-1?arch=amd64"
         }
       ]
     },
@@ -353,7 +390,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/cpp-x86-64-linux-gnu@4:14.2.0-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/cpp-x86-64-linux-gnu@4%3A14.2.0-1?arch=amd64"
         }
       ]
     },
@@ -368,7 +405,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/cpp@4:14.2.0-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/cpp@4%3A14.2.0-1?arch=amd64"
         }
       ]
     },
@@ -383,7 +420,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/curl@8.14.1-2+deb13u7?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/curl@8.14.1-2%2Bdeb13u7?arch=amd64"
         }
       ]
     },
@@ -458,7 +495,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/diffutils@1:3.10-4?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/diffutils@1%3A3.10-4?arch=amd64"
         }
       ]
     },
@@ -533,7 +570,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/g++-14-x86-64-linux-gnu@14.2.0-19?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/g%2B%2B-14-x86-64-linux-gnu@14.2.0-19?arch=amd64"
         }
       ]
     },
@@ -548,7 +585,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/g++-14@14.2.0-19?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/g%2B%2B-14@14.2.0-19?arch=amd64"
         }
       ]
     },
@@ -563,7 +600,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/g++-x86-64-linux-gnu@4:14.2.0-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/g%2B%2B-x86-64-linux-gnu@4%3A14.2.0-1?arch=amd64"
         }
       ]
     },
@@ -578,7 +615,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/g++@4:14.2.0-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/g%2B%2B@4%3A14.2.0-1?arch=amd64"
         }
       ]
     },
@@ -683,7 +720,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/gcc-aarch64-linux-gnu@4:14.2.0-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/gcc-aarch64-linux-gnu@4%3A14.2.0-1?arch=amd64"
         }
       ]
     },
@@ -698,7 +735,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/gcc-x86-64-linux-gnu@4:14.2.0-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/gcc-x86-64-linux-gnu@4%3A14.2.0-1?arch=amd64"
         }
       ]
     },
@@ -713,7 +750,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/gcc@4:14.2.0-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/gcc@4%3A14.2.0-1?arch=amd64"
         }
       ]
     },
@@ -728,7 +765,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/gpg@2.4.7-21+deb13u1+b5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/gpg@2.4.7-21%2Bdeb13u1%2Bb5?arch=amd64"
         }
       ]
     },
@@ -743,7 +780,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/gpgconf@2.4.7-21+deb13u1+b5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/gpgconf@2.4.7-21%2Bdeb13u1%2Bb5?arch=amd64"
         }
       ]
     },
@@ -758,7 +795,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/gpgv@2.4.7-21+deb13u1+b5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/gpgv@2.4.7-21%2Bdeb13u1%2Bb5?arch=amd64"
         }
       ]
     },
@@ -788,7 +825,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/gzip@1.13-1+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/gzip@1.13-1%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -833,7 +870,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libacl1@2.3.2-2+b1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libacl1@2.3.2-2%2Bb1?arch=amd64"
         }
       ]
     },
@@ -938,7 +975,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libattr1@1:2.5.2-3?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libattr1@1%3A2.5.2-3?arch=amd64"
         }
       ]
     },
@@ -953,7 +990,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libaudit-common@1:4.0.2-2+deb13u1?arch=all"
+          "referenceLocator": "pkg:deb/debian/libaudit-common@1%3A4.0.2-2%2Bdeb13u1?arch=all"
         }
       ]
     },
@@ -968,7 +1005,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libaudit1@1:4.0.2-2+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libaudit1@1%3A4.0.2-2%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -998,7 +1035,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libblkid1@2.41.5-0+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -1013,7 +1050,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libbrotli1@1.1.0-2+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libbrotli1@1.1.0-2%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -1058,7 +1095,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libc-bin@2.41-12+deb13u5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libc-bin@2.41-12%2Bdeb13u5?arch=amd64"
         }
       ]
     },
@@ -1073,7 +1110,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libc-dev-bin@2.41-12+deb13u5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libc-dev-bin@2.41-12%2Bdeb13u5?arch=amd64"
         }
       ]
     },
@@ -1103,7 +1140,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libc6-dev@2.41-12+deb13u5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libc6-dev@2.41-12%2Bdeb13u5?arch=amd64"
         }
       ]
     },
@@ -1118,7 +1155,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libc6@2.41-12+deb13u5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libc6@2.41-12%2Bdeb13u5?arch=amd64"
         }
       ]
     },
@@ -1133,7 +1170,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libcap-ng0@0.8.5-4+b1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libcap-ng0@0.8.5-4%2Bb1?arch=amd64"
         }
       ]
     },
@@ -1148,7 +1185,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libcap2@1:2.75-10+deb13u1+b3?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libcap2@1%3A2.75-10%2Bdeb13u1%2Bb3?arch=amd64"
         }
       ]
     },
@@ -1178,7 +1215,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libcom-err2@1.47.2-3+b12?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libcom-err2@1.47.2-3%2Bb12?arch=amd64"
         }
       ]
     },
@@ -1193,7 +1230,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libcrypt-dev@1:4.4.38-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libcrypt-dev@1%3A4.4.38-1?arch=amd64"
         }
       ]
     },
@@ -1208,7 +1245,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libcrypt1@1:4.4.38-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libcrypt1@1%3A4.4.38-1?arch=amd64"
         }
       ]
     },
@@ -1253,7 +1290,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libcurl4t64@8.14.1-2+deb13u7?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libcurl4t64@8.14.1-2%2Bdeb13u7?arch=amd64"
         }
       ]
     },
@@ -1268,7 +1305,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libdb5.3t64@5.3.28+dfsg2-9?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libdb5.3t64@5.3.28%2Bdfsg2-9?arch=amd64"
         }
       ]
     },
@@ -1403,7 +1440,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libgcrypt20@1.11.0-7+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libgcrypt20@1.11.0-7%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -1448,7 +1485,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libgmp10@2:6.3.0+dfsg-3?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libgmp10@2%3A6.3.0%2Bdfsg-3?arch=amd64"
         }
       ]
     },
@@ -1463,7 +1500,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libgnutls30t64@3.8.9-3+deb13u4?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libgnutls30t64@3.8.9-3%2Bdeb13u4?arch=amd64"
         }
       ]
     },
@@ -1538,7 +1575,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -1658,7 +1695,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libjansson4@2.14-2+b3?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libjansson4@2.14-2%2Bb3?arch=amd64"
         }
       ]
     },
@@ -1673,7 +1710,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libk5crypto3@1.21.3-5+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libk5crypto3@1.21.3-5%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -1703,7 +1740,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libkrb5-3@1.21.3-5+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libkrb5-3@1.21.3-5%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -1718,7 +1755,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libkrb5support0@1.21.3-5+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libkrb5support0@1.21.3-5%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -1733,7 +1770,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libksba8@1.6.7-2+b1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libksba8@1.6.7-2%2Bb1?arch=amd64"
         }
       ]
     },
@@ -1748,7 +1785,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/liblastlog2-2@2.41.5-0+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -1763,7 +1800,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libldap2@2.6.10+dfsg-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libldap2@2.6.10%2Bdfsg-1?arch=amd64"
         }
       ]
     },
@@ -1823,7 +1860,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/liblzma5@5.8.1-1+deb13u2?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/liblzma5@5.8.1-1%2Bdeb13u2?arch=amd64"
         }
       ]
     },
@@ -1838,7 +1875,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libmd0@1.1.0-2+b1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libmd0@1.1.0-2%2Bb1?arch=amd64"
         }
       ]
     },
@@ -1853,7 +1890,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libmount1@2.41.5-0+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -1868,7 +1905,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libmpc3@1.3.1-1+b3?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libmpc3@1.3.1-1%2Bb3?arch=amd64"
         }
       ]
     },
@@ -1898,7 +1935,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libncursesw6@6.5+20250216-2?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libncursesw6@6.5%2B20250216-2?arch=amd64"
         }
       ]
     },
@@ -1928,7 +1965,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libnghttp2-14@1.64.0-1.1+deb13u2?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libnghttp2-14@1.64.0-1.1%2Bdeb13u2?arch=amd64"
         }
       ]
     },
@@ -2063,7 +2100,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libperl5.40@5.40.1-6+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libperl5.40@5.40.1-6%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -2078,7 +2115,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libpsl5t64@0.21.2-1.1+b1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libpsl5t64@0.21.2-1.1%2Bb1?arch=amd64"
         }
       ]
     },
@@ -2108,7 +2145,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libpython3.13-minimal@3.13.5-2+deb13u5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libpython3.13-minimal@3.13.5-2%2Bdeb13u5?arch=amd64"
         }
       ]
     },
@@ -2123,7 +2160,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libpython3.13-stdlib@3.13.5-2+deb13u5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libpython3.13-stdlib@3.13.5-2%2Bdeb13u5?arch=amd64"
         }
       ]
     },
@@ -2168,7 +2205,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/librtmp1@2.4+20151223.gitfa8646d.1-2+b5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/librtmp1@2.4%2B20151223.gitfa8646d.1-2%2Bb5?arch=amd64"
         }
       ]
     },
@@ -2183,7 +2220,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libsasl2-2@2.1.28+dfsg1-9?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libsasl2-2@2.1.28%2Bdfsg1-9?arch=amd64"
         }
       ]
     },
@@ -2198,7 +2235,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libsasl2-modules-db@2.1.28+dfsg1-9?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libsasl2-modules-db@2.1.28%2Bdfsg1-9?arch=amd64"
         }
       ]
     },
@@ -2303,7 +2340,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libsmartcols1@2.41.5-0+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -2318,7 +2355,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libsqlite3-0@3.46.1-7+deb13u2?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64"
         }
       ]
     },
@@ -2333,7 +2370,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libssh2-1t64@1.11.1-1+deb13u2?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libssh2-1t64@1.11.1-1%2Bdeb13u2?arch=amd64"
         }
       ]
     },
@@ -2363,7 +2400,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libstdc++-14-dev@14.2.0-19?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libstdc%2B%2B-14-dev@14.2.0-19?arch=amd64"
         }
       ]
     },
@@ -2378,7 +2415,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libstdc++6-arm64-cross@14.2.0-19cross1?arch=all"
+          "referenceLocator": "pkg:deb/debian/libstdc%2B%2B6-arm64-cross@14.2.0-19cross1?arch=all"
         }
       ]
     },
@@ -2393,7 +2430,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libstdc++6@14.2.0-19?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libstdc%2B%2B6@14.2.0-19?arch=amd64"
         }
       ]
     },
@@ -2423,7 +2460,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libtasn1-6@4.20.0-2+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libtasn1-6@4.20.0-2%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -2438,7 +2475,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libtinfo6@6.5+20250216-2?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64"
         }
       ]
     },
@@ -2543,7 +2580,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libuuid1@2.41.5-0+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -2573,7 +2610,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/libzstd1@1.5.7+dfsg-1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/libzstd1@1.5.7%2Bdfsg-1?arch=amd64"
         }
       ]
     },
@@ -2603,7 +2640,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/login.defs@1:4.17.4-2?arch=all"
+          "referenceLocator": "pkg:deb/debian/login.defs@1%3A4.17.4-2?arch=all"
         }
       ]
     },
@@ -2618,7 +2655,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/login@1:4.16.0-2+really2.41.5-0+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -2678,7 +2715,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/mount@2.41.5-0+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -2693,7 +2730,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/ncurses-base@6.5+20250216-2?arch=all"
+          "referenceLocator": "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all"
         }
       ]
     },
@@ -2708,7 +2745,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/ncurses-bin@6.5+20250216-2?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/ncurses-bin@6.5%2B20250216-2?arch=amd64"
         }
       ]
     },
@@ -2768,7 +2805,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/passwd@1:4.17.4-2?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/passwd@1%3A4.17.4-2?arch=amd64"
         }
       ]
     },
@@ -2783,7 +2820,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/patch@2.8-2+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/patch@2.8-2%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -2798,7 +2835,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/perl-base@5.40.1-6+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -2813,7 +2850,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/perl-modules-5.40@5.40.1-6+deb13u1?arch=all"
+          "referenceLocator": "pkg:deb/debian/perl-modules-5.40@5.40.1-6%2Bdeb13u1?arch=all"
         }
       ]
     },
@@ -2828,7 +2865,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/perl@5.40.1-6+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/perl@5.40.1-6%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -2858,7 +2895,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/python3.13-minimal@3.13.5-2+deb13u5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/python3.13-minimal@3.13.5-2%2Bdeb13u5?arch=amd64"
         }
       ]
     },
@@ -2873,7 +2910,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/python3.13@3.13.5-2+deb13u5?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/python3.13@3.13.5-2%2Bdeb13u5?arch=amd64"
         }
       ]
     },
@@ -2933,7 +2970,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/sed@4.9-2+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/sed@4.9-2%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -2948,7 +2985,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/sqv@1.3.0-3+b2?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/sqv@1.3.0-3%2Bb2?arch=amd64"
         }
       ]
     },
@@ -2978,7 +3015,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/tar@1.35+dfsg-3.1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/tar@1.35%2Bdfsg-3.1?arch=amd64"
         }
       ]
     },
@@ -2993,7 +3030,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/tzdata@2026f-0+deb13u1?arch=all"
+          "referenceLocator": "pkg:deb/debian/tzdata@2026f-0%2Bdeb13u1?arch=all"
         }
       ]
     },
@@ -3008,7 +3045,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/util-linux@2.41.5-0+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -3023,7 +3060,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/xz-utils@5.8.1-1+deb13u2?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/xz-utils@5.8.1-1%2Bdeb13u2?arch=amd64"
         }
       ]
     },
@@ -3038,7 +3075,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:deb/debian/zlib1g@1:1.3.dfsg+really1.3.1-1+deb13u1?arch=amd64"
+          "referenceLocator": "pkg:deb/debian/zlib1g@1%3A1.3.dfsg%2Breally1.3.1-1%2Bdeb13u1?arch=amd64"
         }
       ]
     },
@@ -3048,9 +3085,9 @@
       "versionInfo": "16.1-omarchy1",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "licenseConcluded": "BSD-2-Clause-Patent",
-      "licenseDeclared": "BSD-2-Clause-Patent",
       "supplier": "Organization: Omacom Foundation",
+      "licenseConcluded": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
+      "licenseDeclared": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
       "checksums": [
         {
           "algorithm": "SHA256",
@@ -3065,9 +3102,9 @@
       "versionInfo": "16.1-omarchy1",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "licenseConcluded": "BSD-2-Clause-Patent",
-      "licenseDeclared": "BSD-2-Clause-Patent",
       "supplier": "Organization: Omacom Foundation",
+      "licenseConcluded": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
+      "licenseDeclared": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
       "checksums": [
         {
           "algorithm": "SHA256",
@@ -3082,9 +3119,9 @@
       "versionInfo": "16.1-omarchy1",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "licenseConcluded": "BSD-2-Clause-Patent",
-      "licenseDeclared": "BSD-2-Clause-Patent",
       "supplier": "Organization: Omacom Foundation",
+      "licenseConcluded": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
+      "licenseDeclared": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
       "checksums": [
         {
           "algorithm": "SHA256",
@@ -3099,9 +3136,9 @@
       "versionInfo": "16.1-omarchy1",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "licenseConcluded": "BSD-2-Clause-Patent",
-      "licenseDeclared": "BSD-2-Clause-Patent",
       "supplier": "Organization: Omacom Foundation",
+      "licenseConcluded": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
+      "licenseDeclared": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
       "checksums": [
         {
           "algorithm": "SHA256",
@@ -3116,9 +3153,9 @@
       "versionInfo": "16.1-omarchy1",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "licenseConcluded": "BSD-2-Clause-Patent",
-      "licenseDeclared": "BSD-2-Clause-Patent",
       "supplier": "Organization: Omacom Foundation",
+      "licenseConcluded": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
+      "licenseDeclared": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
       "checksums": [
         {
           "algorithm": "SHA256",
@@ -3133,9 +3170,9 @@
       "versionInfo": "16.1-omarchy1",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "licenseConcluded": "BSD-2-Clause-Patent",
-      "licenseDeclared": "BSD-2-Clause-Patent",
       "supplier": "Organization: Omacom Foundation",
+      "licenseConcluded": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
+      "licenseDeclared": "BSD-2-Clause AND BSD-2-Clause-Patent AND BSD-3-Clause AND OpenSSL",
       "checksums": [
         {
           "algorithm": "SHA256",
@@ -3150,9 +3187,9 @@
       "versionInfo": "16.1-omarchy1",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "licenseConcluded": "BSD-2-Clause-Patent",
-      "licenseDeclared": "BSD-2-Clause-Patent",
       "supplier": "Organization: Omacom Foundation",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
       "checksums": [
         {
           "algorithm": "SHA256",
@@ -3167,9 +3204,9 @@
       "versionInfo": "16.1-omarchy1",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "licenseConcluded": "BSD-2-Clause-Patent",
-      "licenseDeclared": "BSD-2-Clause-Patent",
       "supplier": "Organization: Omacom Foundation",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
       "checksums": [
         {
           "algorithm": "SHA256",
@@ -3181,987 +3218,1002 @@
   ],
   "relationships": [
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
+      "relationshipType": "GENERATED_FROM",
+      "relatedSpdxElement": "SPDXRef-BaseImage-debian-trixie"
+    },
+    {
+      "spdxElementId": "SPDXRef-Source-shim",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Bundled-openssl"
+    },
+    {
+      "spdxElementId": "SPDXRef-Source-shim",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Bundled-gnu-efi"
+    },
+    {
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-apt-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-base-files-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-base-passwd-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-bash-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-binutils-aarch64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-binutils-common-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-binutils-x86-64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-binutils-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-bsdutils-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-build-essential-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-bzip2-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-ca-certificates-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-coreutils-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-cpp-14-aarch64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-cpp-14-x86-64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-cpp-14-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-cpp-aarch64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-cpp-x86-64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-cpp-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-curl-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-dash-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-debconf-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-debian-archive-keyring-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-debianutils-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-diffutils-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-dos2unix-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-dpkg-dev-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-dpkg-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-findutils-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-g--14-x86-64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-g--14-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-g--x86-64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-g--amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gcc-14-aarch64-linux-gnu-base-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gcc-14-aarch64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gcc-14-base-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gcc-14-cross-base-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gcc-14-x86-64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gcc-14-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gcc-aarch64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gcc-x86-64-linux-gnu-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gcc-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gpg-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gpgconf-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gpgv-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-grep-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-gzip-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-hostname-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-init-system-helpers-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libacl1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libapt-pkg7.0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libasan8-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libasan8-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libassuan9-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libatomic1-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libatomic1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libattr1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libaudit-common-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libaudit1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libbinutils-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libblkid1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libbrotli1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libbsd0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libbz2-1.0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libc-bin-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libc-dev-bin-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libc6-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libc6-dev-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libc6-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libcap-ng0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libcap2-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libcc1-0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libcom-err2-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libcrypt-dev-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libcrypt1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libctf-nobfd0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libctf0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libcurl4t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libdb5.3t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libdebconfclient0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libdpkg-perl-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libexpat1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libffi8-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgcc-14-dev-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgcc-14-dev-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgcc-s1-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgcc-s1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgcrypt20-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgdbm-compat4t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgdbm6t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgmp10-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgnutls30t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgomp1-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgomp1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgpg-error0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgprofng0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libgssapi-krb5-2-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libhogweed6t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libhwasan0-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libhwasan0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libidn2-0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libisl23-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libitm1-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libitm1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libjansson4-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libk5crypto3-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libkeyutils1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libkrb5-3-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libkrb5support0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libksba8-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-liblastlog2-2-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libldap2-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-liblsan0-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-liblsan0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-liblz4-1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-liblzma5-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libmd0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libmount1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libmpc3-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libmpfr6-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libncursesw6-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libnettle8t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libnghttp2-14-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libnghttp3-9-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libnpth0t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libp11-kit0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libpam-modules-bin-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libpam-modules-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libpam-runtime-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libpam0g-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libpcre2-8-0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libperl5.40-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libpsl5t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libpython3-stdlib-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libpython3.13-minimal-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libpython3.13-stdlib-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libquadmath0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libreadline8t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-librtmp1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libsasl2-2-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libsasl2-modules-db-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libseccomp2-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libselinux1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libsemanage-common-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libsemanage2-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libsepol2-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libsframe1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libsmartcols1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libsqlite3-0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libssh2-1t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libssl3t64-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libstdc--14-dev-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libstdc-6-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libstdc-6-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libsystemd0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libtasn1-6-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libtinfo6-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libtsan2-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libtsan2-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libubsan1-arm64-cross-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libubsan1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libudev1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libunistring5-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libuuid1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libxxhash0-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-libzstd1-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-linux-libc-dev-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-login.defs-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-login-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-make-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-mawk-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-media-types-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-mount-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-ncurses-base-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-ncurses-bin-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-netbase-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-openssl-provider-legacy-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-openssl-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-passwd-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-patch-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-perl-base-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-perl-modules-5.40-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-perl-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-python3-minimal-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-python3.13-minimal-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-python3.13-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-python3-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-readline-common-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-rpcsvc-proto-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-sed-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-sqv-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-sysvinit-utils-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-tar-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-tzdata-all"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-util-linux-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-xz-utils-amd64"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-DebPkg-zlib1g-amd64"
     },
@@ -4176,7 +4228,7 @@
       "relatedSpdxElement": "SPDXRef-Source-shim"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "BUILD_TOOL_OF",
       "relatedSpdxElement": "SPDXRef-Artifact-shimx64.efi"
     },
@@ -4201,7 +4253,7 @@
       "relatedSpdxElement": "SPDXRef-Source-shim"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "BUILD_TOOL_OF",
       "relatedSpdxElement": "SPDXRef-Artifact-mmx64.efi"
     },
@@ -4221,7 +4273,7 @@
       "relatedSpdxElement": "SPDXRef-Source-shim"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "BUILD_TOOL_OF",
       "relatedSpdxElement": "SPDXRef-Artifact-fbx64.efi"
     },
@@ -4241,7 +4293,7 @@
       "relatedSpdxElement": "SPDXRef-Source-shim"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "BUILD_TOOL_OF",
       "relatedSpdxElement": "SPDXRef-Artifact-shimaa64.efi"
     },
@@ -4266,7 +4318,7 @@
       "relatedSpdxElement": "SPDXRef-Source-shim"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "BUILD_TOOL_OF",
       "relatedSpdxElement": "SPDXRef-Artifact-mmaa64.efi"
     },
@@ -4286,7 +4338,7 @@
       "relatedSpdxElement": "SPDXRef-Source-shim"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "BUILD_TOOL_OF",
       "relatedSpdxElement": "SPDXRef-Artifact-fbaa64.efi"
     },
@@ -4306,7 +4358,7 @@
       "relatedSpdxElement": "SPDXRef-Source-shim"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "BUILD_TOOL_OF",
       "relatedSpdxElement": "SPDXRef-Artifact-BOOTX64.CSV"
     },
@@ -4321,7 +4373,7 @@
       "relatedSpdxElement": "SPDXRef-Source-shim"
     },
     {
-      "spdxElementId": "SPDXRef-BaseImage-debian-trixie",
+      "spdxElementId": "SPDXRef-BuildEnv-debian-trixie",
       "relationshipType": "BUILD_TOOL_OF",
       "relatedSpdxElement": "SPDXRef-Artifact-BOOTAA64.CSV"
     }
