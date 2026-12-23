@@ -201,7 +201,8 @@ verification, or kexec signature verification.
 *******************************************************************************
 Yes, for all in-tree modules. Every in-tree module on both architectures is built and signed during the kernel build with an
 ephemeral per-build ECDSA key (`CONFIG_MODULE_SIG_KEY="certs/signing_key.pem"`, `CONFIG_MODULE_SIG_ALL=y`,
-`CONFIG_MODULE_SIG_SHA512=y`) that is discarded immediately after the build completes.
+`CONFIG_MODULE_SIG_SHA512=y`) that is discarded immediately after the build completes. Published `linux-omarchy` and
+`linux-omarchy-headers` packages on both architectures are verified not to ship `certs/signing_key.pem`.
 
 Out-of-tree module packages (`nvidia-open` 620.85.02, proprietary `nvidia-580xx` 580.196.11, `ipu7`, `v4l2loopback`, `openrazer`,
 `xpadneo` on x86_64; `nvidia-open` 620.85.02, `v4l2loopback`, `xpadneo` on aarch64) are built in separate lockstep recipes
@@ -373,6 +374,9 @@ uki,1,UKI,uki,1,https://uapi-group.org/specifications/specs/unified_kernel_image
 uki.omarchy,1,Omarchy,linux-omarchy-efi-signed,7.3-30,https://omarchy.org
 ```
 
+`vmlinuz` on x86_64 (`linux-omarchy`) boots via the Linux EFI stub directly without `systemd-stub` and carries no `.sbat` section
+(`CONFIG_EFI_SBAT_FILE=""`).
+
 *******************************************************************************
 ### If shim is loading GRUB2 bootloader, which modules are built into your signed GRUB2 image?
 *******************************************************************************
@@ -410,7 +414,9 @@ Omarchy's default `loader.conf` sets `auto-entries yes`, so systemd-boot auto-di
 through UEFI `LoadImage()` against firmware `db` (or shim / MOK where applicable), rejecting unauthenticated EFI binaries. For
 Omarchy itself, systemd-boot launches Omarchy-signed Linux kernels (`linux-omarchy` EFI stub on x86_64, and
 `linux-omarchy-efi-signed` on aarch64) via BLS Type #1 entries, with an external unauthenticated initramfs and `options` line on
-the ESP (`editor no` disables interactive boot-time editing).
+the ESP (`editor no` disables interactive boot-time editing). Even if an ESP entry's `options` line or initramfs is modified, the
+signed kernel still enforces Secure Boot integrity lockdown and refuses unsigned modules, `lockdown=` overrides, and initrd ACPI
+table upgrades.
 
 *******************************************************************************
 ### How do the launched components prevent execution of unauthenticated code?
@@ -462,7 +468,10 @@ None yet.
 *******************************************************************************
 ### AI-assisted submission declaration
 *******************************************************************************
-[TBD: confirm before making this repository public per docs/ai-assisted-submissions.md: state whether generative-AI tools assisted
-with any material, and confirm that the responsible human submitter(s) (Krzysztof Wilczyński / Emir Beganovic) have reviewed and
-understand the entire submission, are responsible for its correctness, security, reproducibility, provenance, and license
-compliance, and will answer review questions directly.]
+Yes. Generative-AI tools assisted with research, drafting and refining `Dockerfile`, `scripts/verify_and_sbom.py`,
+`tests/test_verify_and_sbom.py`, QEMU strict-NX test scripts, and `README.md`.
+
+Both security contacts, Krzysztof Wilczyński (primary) and Emir Beganovic (secondary), have reviewed, verified, and signed off on
+the entire submission, including `README.md`, `Dockerfile`, verification scripts, build artifacts, and test results. Both
+understand the full Secure Boot chain and build process, take full responsibility for its correctness, security, reproducibility,
+provenance, and license compliance, and will answer all review questions directly.
