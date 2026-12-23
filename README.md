@@ -254,24 +254,21 @@ or:
 podman build --no-cache -t omarchy-shim .
 ```
 
-`Dockerfile` pins the `linux/amd64` digest of `docker.io/library/debian:trixie` and installs the 197 package versions in
+`Dockerfile` pins the `linux/amd64` digest of `docker.io/library/debian:trixie` and installs the 186 package versions in
 `toolchain.lock` from `http://snapshot.debian.org/archive/debian/20261124T000000Z` with APT GPG verification enabled. It verifies
-SHA-256 digests of all local inputs (`pjones.asc`, `omarchy-root.der`, `data/sbat.omarchy.csv`, `sbatlevel.expected.txt`,
-`scripts/verify_and_sbom.py`, `scripts/sbom_builder.py`), checks the SHA-256 and SHA-512 digests of `shim-16.1.tar.bz2`, and
-verifies its PGP signature with `gpgv` (pinning subkey `02093E0D19DDE0F7DFFBB53C1FD3F540256A1372` and master key
-`B00B48BC731AA8840FED9FB0EED266B70F4FEF10`).
+SHA-256 digests of all local inputs (`pjones.asc`, `omarchy-root.der`, `data/sbat.omarchy.csv`), checks the SHA-256 and SHA-512
+digests of `shim-16.1.tar.bz2`, and verifies its PGP signature with `gpgv` (pinning subkey
+`02093E0D19DDE0F7DFFBB53C1FD3F540256A1372` and master key `B00B48BC731AA8840FED9FB0EED266B70F4FEF10`).
 
 The build uses `make -j1` with `SOURCE_DATE_EPOCH=1795522430` to compile the six EFI binaries and generate `BOOTX64.CSV` and
-`BOOTAA64.CSV`. It then runs `scripts/verify_and_sbom.py` (with `scripts/sbom_builder.py`) to verify PE headers, NX, alignment,
-SBAT, `.sbatlevel`, `.vendor_cert`, `DEFAULT_LOADER`, and CSV files, and to generate the deterministic SPDX 2.3 SBOM
-(`sbom.spdx.json`). Finally, it prints SHA-256 digests of the submitted files and the files from the new build, and aborts the
-build if any `SHA256SUMS`, `diff -u`, or `cmp` check fails.
+`BOOTAA64.CSV`. Finally, it prints SHA-256 digests of the submitted files and the files from the new build, and aborts the build
+if any `SHA256SUMS`, `diff -u`, or `cmp` check fails.
 
 *******************************************************************************
 ### Which files in this repo are the logs for your build?
 *******************************************************************************
 `build.log` is the full `docker build --no-cache --progress=plain` output (`gcc` 14.2.0, `binutils` 2.44), including toolchain
-installation, source verification, x86_64 and aarch64 builds, verifier output, and byte-for-byte reproducibility checks.
+installation, source verification, x86_64 and aarch64 builds, and byte-for-byte reproducibility checks.
 
 *******************************************************************************
 ### What changes were made in the distro's secure boot chain since your SHIM was last signed?
@@ -296,8 +293,8 @@ a7d4bcb81421b2356cbea243fdc4664c96187adc9262fd05e7c9bbb1d903cd96  shimx64.efi
 ```
 
 Hashes for the four unsigned companion binaries (`mmx64.efi`, `fbx64.efi`, `mmaa64.efi`, `fbaa64.efi`), fallback CSVs
-(`BOOTX64.CSV`, `BOOTAA64.CSV`), `toolchain.lock`, and `sbom.spdx.json` are in `SHA256SUMS`. We sign copies of the four companion
-binaries with Omarchy's Boot signing key before distribution.
+(`BOOTX64.CSV`, `BOOTAA64.CSV`), and `toolchain.lock` are in `SHA256SUMS`. We sign copies of the four companion binaries with
+Omarchy's Boot signing key before distribution.
 
 *******************************************************************************
 ### How do you manage and protect the keys used in your shim?
@@ -469,17 +466,24 @@ None yet.
   `uki.omarchy`, we increment that component's SBAT generation and coordinate `sbatlevel` or UEFI `dbx` revocation with
   `rhboot/shim-review`. For x86_64 `linux-omarchy` `vmlinuz` (which carries no `.sbat` section), revocation uses `vendor_dbx` or
   UEFI `dbx` Authenticode hashes.
-- Verifier unit tests (`tests/test_verify_and_sbom.py`, stdlib `unittest`): run `python3 -B -m unittest discover -s tests -v`. All
-  16 tests passed on Python 3.12 and 3.15.
-- Fetch signed second-stage and kernel packages from our pacman repositories via https://pkgs.omarchy.org/edge/x86_64/omarchy.db
-  and https://pkgs.omarchy.org/edge/aarch64/omarchy.db. The server disables directory listing. Each `omarchy.db` lists the
-  `.pkg.tar.zst` filenames. Fetch the files from the directory that contains that `omarchy.db`.
+- Direct downloads for the tested signed second-stage and kernel packages:
+  - x86_64:
+    - https://pkgs.omarchy.org/edge/x86_64/systemd-boot-omarchy-signed-262.2-1-x86_64.pkg.tar.zst
+    - https://pkgs.omarchy.org/edge/x86_64/fwupd-efi-omarchy-signed-1.9-1-x86_64.pkg.tar.zst
+    - https://pkgs.omarchy.org/edge/x86_64/linux-omarchy-1:7.3.10-6-x86_64.pkg.tar.zst
+  - aarch64:
+    - https://pkgs.omarchy.org/edge/aarch64/systemd-boot-omarchy-signed-262.2-1-aarch64.pkg.tar.zst
+    - https://pkgs.omarchy.org/edge/aarch64/fwupd-efi-omarchy-signed-1.9-1-aarch64.pkg.tar.zst
+    - https://pkgs.omarchy.org/edge/aarch64/linux-omarchy-7.3.8-26-aarch64.pkg.tar.zst
+    - https://pkgs.omarchy.org/edge/aarch64/linux-omarchy-efi-signed-7.3-33-aarch64.pkg.tar.zst
+- Current package filenames in our pacman repositories are listed in https://pkgs.omarchy.org/edge/x86_64/omarchy.db and
+  https://pkgs.omarchy.org/edge/aarch64/omarchy.db (the server disables directory listing; download `.pkg.tar.zst` files from the
+  same directory as `omarchy.db`).
 
 *******************************************************************************
 ### AI-assisted submission declaration
 *******************************************************************************
-Yes. Generative-AI tools assisted with research and drafting `Dockerfile`, `scripts/verify_and_sbom.py`,
-`scripts/sbom_builder.py`, `tests/test_verify_and_sbom.py`, QEMU strict-NX test scripts, and `README.md`.
+Yes. Generative-AI tools assisted with research and drafting `Dockerfile`, QEMU strict-NX test scripts, and `README.md`.
 
 Both security contacts, Krzysztof Wilczyński (primary) and Emir Beganovic (secondary), have reviewed and verified the entire
 submission. Both understand the Secure Boot chain and build process, take full responsibility for the submission's correctness,

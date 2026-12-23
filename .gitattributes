@@ -6,10 +6,6 @@ README.md text eol=lf
 SHA256SUMS text eol=lf
 build.log text eol=lf
 data/*.csv text eol=lf
-sbatlevel.expected.txt text eol=lf
-sbom.spdx.json text eol=lf
-scripts/*.py text eol=lf
-tests/*.py text eol=lf
 toolchain.lock text eol=lf
 
 *.der binary

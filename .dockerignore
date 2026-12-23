@@ -1,5 +1,2 @@
 .git
 build.log
-tests
-**/__pycache__
-*.pyc
