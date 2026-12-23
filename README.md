@@ -96,8 +96,6 @@ End-to-end testing was performed under QEMU OVMF (`OVMF_CODE_4M.secboot.strictnx
 - Wiped-NVRAM recovery via `fbx64.efi` / `fbaa64.efi` and `BOOTX64.CSV` / `BOOTAA64.CSV` recreated `Boot0002 "Omarchy"` (`\EFI\omarchy\shimx64.efi` on x86_64, `\EFI\omarchy\shimaa64.efi` on aarch64) and booted cleanly to `SecureBoot=1`, `lockdown=[integrity]`, `tainted=0` on both architectures.
 - `mmx64.efi`, `mmaa64.efi`, and live HSM-signed `fwupdx64.efi.signed` / `fwupdaa64.efi.signed` (`fwupd-efi` 1.9-1) verified against embedded `omarchy-root.der` / test `db` and launched cleanly under strict NX enforcement with zero page-fault/synchronous exceptions.
 
-`[TBD: complete bare-metal hardware NX smoke tests on x86_64 (Dell XPS 14) and aarch64 Snapdragon hardware before tagging.]`
-
 *******************************************************************************
 ### What exact implementation of Secure Boot in GRUB2 do you have? (Either Upstream GRUB2 shim_lock verifier or Downstream RHEL/Fedora/Debian/Canonical-like implementation)
 *******************************************************************************
