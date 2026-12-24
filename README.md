@@ -303,9 +303,8 @@ binaries with Omarchy's Boot signing key before distribution.
 ### How do you manage and protect the keys used in your shim?
 *******************************************************************************
 We generated the root CA key (RSA-4096) in a YubiHSM 2 FIPS (FIPS 140-3 Level 3) at an offline ceremony. The HSM stays offline in
-a safe. We derive its authentication key and backup wrap key from a secret that we split among three custodians with a 2-of-3
-Shamir scheme: David Heinemeier Hansson (Founder and President), Emir Beganovic (Head of Infrastructure), and Krzysztof Wilczyński
-(Head of Omarchy Kernel). We encrypt each share to its custodian's FIPS hardware token. The token requires a PIN and physical
+a safe. We derive its authentication key and backup wrap key from a secret that we split among three Omacom Foundation custodians
+with a 2-of-3 Shamir scheme. We encrypt each share to its custodian's FIPS hardware token. The token requires a PIN and physical
 touch. The root CA signs only our Boot signing certificates.
 
 We generated the Boot signing key (`O=Omacom Foundation, CN=Omarchy Secure Boot Signing 1`, RSA-4096, valid 2026-11-24 to
