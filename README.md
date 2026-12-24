@@ -457,7 +457,13 @@ https://github.com/omacom/omarchy-pkgs/tree/43e267ec8597f17689bffdb34bb3ff3bb1d6
 *******************************************************************************
 ### What contributions have you made to help us review the applications of other applicants?
 *******************************************************************************
-None yet.
+Community reviews with static PE, SBAT, and certificate checks, Docker rebuilds (where host architecture allows), and QEMU
+Secure Boot tests:
+
+- `#597` Parted Magic shim 16.1 aa64: https://github.com/rhboot/shim-review/issues/597#issuecomment-8021262153
+- `#603` Shim 16.1 for Memtest86+ (x86_64): https://github.com/rhboot/shim-review/issues/603#issuecomment-8021282098
+- `#604` ZERODAY TECHNOLOGIES shim 16.1 for x86_64: https://github.com/rhboot/shim-review/issues/604#issuecomment-8021196413
+- `#605` Shim 16.1 x86_64 for Ivanti: https://github.com/rhboot/shim-review/issues/605#issuecomment-8021219736
 
 *******************************************************************************
 ### Add any additional information you think we may need to validate this shim signing application.
