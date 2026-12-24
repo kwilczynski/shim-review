@@ -1,0 +1,14 @@
+* text=auto
+
+*.asc text eol=lf
+Dockerfile text eol=lf
+README.md text eol=lf
+SHA256SUMS text eol=lf
+build.log text eol=lf
+data/*.csv text eol=lf
+toolchain.lock text eol=lf
+
+*.der binary
+*.efi binary
+BOOTAA64.CSV binary
+BOOTX64.CSV binary
